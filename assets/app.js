@@ -965,7 +965,7 @@ const I18N = {
     entries: (n) => `${n} entri`,
     prev: "Sebelumnya",
     next: "Selanjutnya",
-    detail: "Lihat detail",
+    detail: "Selengkapnya",
     empty: "Belum ada data untuk kategori ini.",
     stats: {
       project: "Proyek",
@@ -993,15 +993,15 @@ const I18N = {
     welcome: "Selamat datang",
     ctaProfile: "Profil & struktur",
     ctaFacility: "Fasilitas lab",
-    seeStructure: "Lihat struktur",
+    seeStructure: "Selengkapnya",
     latest: "Kegiatan terbaru",
     partnersTitle: "Mitra kolaborasi",
-    seeMap: "Lihat peta jejaring",
+    seeMap: "Selengkapnya",
     facilityOpen: "Lihat foto & penjelasan",
     photoCount: (n) => `${n} foto`,
     pcTotal: (n) => `${n} unit PC di tiga laboratorium`,
     pcBook: "Pinjam PC",
-    mapViews: { world: "Dunia", asia: "Asia", java: "Indonesia" },
+    mapViews: { world: "Dunia", indonesia: "Indonesia" },
     nationalPartners: "Mitra nasional",
     intlPartners: "Mitra internasional",
     partnersCount: (n) => `${n} mitra`,
@@ -1024,7 +1024,7 @@ const I18N = {
     entries: (n) => `${n} entries`,
     prev: "Previous",
     next: "Next",
-    detail: "View details",
+    detail: "Read more",
     empty: "No entries in this category yet.",
     stats: {
       project: "Projects",
@@ -1052,15 +1052,15 @@ const I18N = {
     welcome: "Welcome",
     ctaProfile: "Profile & structure",
     ctaFacility: "Lab facilities",
-    seeStructure: "See structure",
+    seeStructure: "Read more",
     latest: "Latest activities",
     partnersTitle: "Collaboration partners",
-    seeMap: "See network map",
+    seeMap: "Read more",
     facilityOpen: "View photos & details",
     photoCount: (n) => `${n} photo${n === 1 ? "" : "s"}`,
     pcTotal: (n) => `${n} PCs across three laboratories`,
     pcBook: "Book a PC",
-    mapViews: { world: "World", asia: "Asia", java: "Java" },
+    mapViews: { world: "World", indonesia: "Indonesia" },
     nationalPartners: "National partners",
     intlPartners: "International partners",
     partnersCount: (n) => `${n} partners`,
@@ -1084,7 +1084,7 @@ const I18N_ZH = {
   entries: (n) => `${n} 条`,
   prev: "上一页",
   next: "下一页",
-  detail: "查看详情",
+  detail: "查看更多",
   empty: "该类别暂无数据。",
   stats: { project: "项目", research: "出版物", pengabdian: "社会服务", partners: "合作伙伴" },
   sync: {
@@ -1107,15 +1107,15 @@ const I18N_ZH = {
   welcome: "欢迎",
   ctaProfile: "简介与组织结构",
   ctaFacility: "实验室设施",
-  seeStructure: "查看组织结构",
+  seeStructure: "查看更多",
   latest: "最新动态",
   partnersTitle: "合作伙伴",
-  seeMap: "查看合作网络地图",
+  seeMap: "查看更多",
   facilityOpen: "查看照片与说明",
   photoCount: (n) => `${n} 张照片`,
   pcTotal: (n) => `三个实验室共 ${n} 台电脑`,
   pcBook: "预约电脑",
-  mapViews: { world: "世界", asia: "亚洲", java: "印度尼西亚" },
+  mapViews: { world: "世界", indonesia: "印度尼西亚" },
   nationalPartners: "国内合作伙伴",
   intlPartners: "国际合作伙伴",
   partnersCount: (n) => `${n} 个合作伙伴`,
@@ -1135,7 +1135,7 @@ const I18N_JA = {
   entries: (n) => `${n} 件`,
   prev: "前へ",
   next: "次へ",
-  detail: "詳細を見る",
+  detail: "もっと見る",
   empty: "このカテゴリにはまだデータがありません。",
   stats: { project: "プロジェクト", research: "出版物", pengabdian: "社会貢献", partners: "パートナー" },
   sync: {
@@ -1158,15 +1158,15 @@ const I18N_JA = {
   welcome: "ようこそ",
   ctaProfile: "概要と組織",
   ctaFacility: "研究室設備",
-  seeStructure: "組織を見る",
+  seeStructure: "もっと見る",
   latest: "最新の活動",
   partnersTitle: "連携パートナー",
-  seeMap: "ネットワーク地図を見る",
+  seeMap: "もっと見る",
   facilityOpen: "写真と説明を見る",
   photoCount: (n) => `写真 ${n} 枚`,
   pcTotal: (n) => `3つの研究室に計 ${n} 台のPC`,
   pcBook: "PCを予約",
-  mapViews: { world: "世界", asia: "アジア", java: "インドネシア" },
+  mapViews: { world: "世界", indonesia: "インドネシア" },
   nationalPartners: "国内パートナー",
   intlPartners: "海外パートナー",
   partnersCount: (n) => `${n} パートナー`,
@@ -1183,6 +1183,7 @@ const I18N_NEW = {
   id: {
     fromUgm: (km) => `${km} km dari Yogyakarta`,
     langName: "Bahasa Indonesia",
+    filter: { sort: "Urutkan", newest: "Terbaru", oldest: "Terlama", year: "Tahun", allYears: "Semua tahun" },
     portfolio: {
 lead: "Penanggung jawab",
 theme: "Tema kepakaran & SDM",
@@ -1201,6 +1202,7 @@ period: "Periode",
   en: {
     fromUgm: (km) => `${km} km from Yogyakarta`,
     langName: "English",
+    filter: { sort: "Sort", newest: "Newest", oldest: "Oldest", year: "Year", allYears: "All years" },
     portfolio: {
 lead: "Lead",
 theme: "Expertise & team",
@@ -1218,6 +1220,7 @@ period: "Period",
   },
   zh: {
     langName: "中文",
+    filter: { sort: "排序", newest: "最新", oldest: "最早", year: "年份", allYears: "全部年份" },
     portfolio: {
 lead: "负责人",
 theme: "专业方向与团队",
@@ -1235,6 +1238,7 @@ period: "期间",
   },
   ja: {
     langName: "日本語",
+    filter: { sort: "並べ替え", newest: "新しい順", oldest: "古い順", year: "年", allYears: "すべての年" },
     portfolio: {
 lead: "代表者",
 theme: "専門分野・チーム",
@@ -1318,6 +1322,8 @@ const state = {
     pengabdianNas: [...FALLBACK_DATA.pengabdianNas],
     pengabdianInt: [...FALLBACK_DATA.pengabdianInt],
   },
+  sortMode: {},
+  yearFilter: {},
   view: {},
   syncCount: null,
   texts: {},
@@ -1782,20 +1788,20 @@ function renderStats() {
   const s = T().stats,
     d = state.data;
   const items = [
-    [s.project, d.projectNas.length + d.projectInt.length],
-    [s.research, d.researchNas.length + d.researchInt.length],
-    [s.pengabdian, d.pengabdianNas.length + d.pengabdianInt.length],
-    [s.partners, ALL_PARTNERS.length],
+    [s.project, d.projectNas.length + d.projectInt.length, "project"],
+    [s.research, d.researchNas.length + d.researchInt.length, "research"],
+    [s.pengabdian, d.pengabdianNas.length + d.pengabdianInt.length, "pengabdian"],
+    [s.partners, ALL_PARTNERS.length, "profile"],
   ];
   const el = document.getElementById("hero-stats");
   if (!el) return;
   el.innerHTML = items
     .map(
-      ([label, n]) => `
-          <div class="bg-white px-5 py-5">
-              <dd class="text-4xl font-extrabold text-[#003366] tabular leading-none">${n}</dd>
-              <dt class="text-sm text-slate-500 font-medium mt-2">${esc(label)}</dt>
-          </div>`,
+      ([label, n, tab]) => `
+          <button type="button" data-tab="${tab}" class="stat-card">
+              <span class="stat-num tabular">${n}</span>
+              <span class="stat-label">${esc(label)}</span>
+          </button>`,
     )
     .join("");
 }
@@ -1921,7 +1927,13 @@ function renderPanelShell(tab) {
           <section>
               <div class="flex items-end justify-between gap-4 mb-6 pb-4 border-b border-slate-200">
                   <h2 class="section-title">${esc(L.archive[tab])}</h2>
-                  <span id="${tab}-archive-count" class="text-sm text-slate-500 tabular"></span>
+                  <div class="flex flex-wrap items-center gap-2">
+                      <select id="${tab}-sort" data-sort="${tab}" class="filter-select" aria-label="${esc(L.filter.sort)}">
+                          <option value="new">${esc(L.filter.newest)}</option>
+                          <option value="old">${esc(L.filter.oldest)}</option>
+                      </select>
+                      <select id="${tab}-year" data-year="${tab}" class="filter-select" aria-label="${esc(L.filter.year)}"></select>
+                  </div>
               </div>
               <div id="${tab}-archive-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
               <div class="flex items-center justify-between gap-4 mt-8">
@@ -1961,17 +1973,35 @@ function renderCategoryTab(tab) {
     .map(
       (s) => `
           <button type="button" role="tab" data-sub="${tab}:${s}" class="${s === sub ? "active" : ""}" aria-selected="${s === sub}">
-              ${L[s]}<span class="count">${(state.data[getCategoryKey(tab, s)] || []).length}</span>
+              ${L[s]}
           </button>`,
     )
     .join("");
 
-  const sorted = [...items].sort((a, b) => b.year - a.year);
+  // --- Urutan (Terbaru/Terlama) & filter Tahun ---
+  const mode = state.sortMode[tab] || "new";
+  const years = [...new Set(items.map((x) => x.year))]
+    .filter(Boolean)
+    .sort((a, b) => b - a);
+  let yr = state.yearFilter[tab] || "all";
+  if (yr !== "all" && !years.some((y) => String(y) === String(yr))) yr = "all";
+  const yearSel = document.getElementById(`${tab}-year`);
+  if (yearSel)
+    yearSel.innerHTML =
+      `<option value="all">${esc(L.filter.allYears)}</option>` +
+      years
+        .map(
+          (y) =>
+            `<option value="${y}" ${String(y) === String(yr) ? "selected" : ""}>${y}</option>`,
+        )
+        .join("");
+  const sortSel = document.getElementById(`${tab}-sort`);
+  if (sortSel) sortSel.value = mode;
+  const sorted = items
+    .filter((x) => yr === "all" || String(x.year) === String(yr))
+    .sort((a, b) => (mode === "old" ? a.year - b.year : b.year - a.year));
   const highlights = getDistinctLecturerHighlights(items);
   state.view[catKey] = { sorted, highlights };
-  document.getElementById(`${tab}-archive-count`).textContent = L.entries(
-    items.length,
-  );
 
   if (!items.length) {
     hlBox.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-500">${L.empty}</div>`;
@@ -2199,7 +2229,7 @@ function renderHome() {
                       <p class="text-sm text-slate-700 mt-3"><span class="text-slate-400">${L.head}:</span> ${esc(lab.head ? lab.head.name : "")}</p>`
                           : ""
                       }
-                      <button type="button" data-tab="profile" class="mt-auto pt-4 self-start inline-flex items-center gap-2 text-xs font-semibold text-[#003366] cursor-pointer">
+                      <button type="button" data-tab="profile" class="mt-auto pt-4 self-start inline-flex items-center gap-2 text-xs font-semibold text-[#003366] cursor-pointer see-more">
                           ${L.seeStructure}<i class="fa-solid fa-arrow-right text-[10px]"></i>
                       </button>
                   </div>
@@ -2217,7 +2247,6 @@ function renderHome() {
                       <span class="block text-[15px] font-semibold text-slate-900 leading-snug mt-1">${esc(it.title)}</span>
                       <span class="block text-sm text-slate-500 mt-1 line-clamp-1">${esc(it.author)}</span>
                   </span>
-                  <i class="fa-solid fa-arrow-right text-xs text-slate-300 mt-1"></i>
               </button>
           </li>`,
     )
@@ -2239,13 +2268,13 @@ function renderHome() {
               <div class="lg:col-span-7">
                   <div class="eyebrow">${L.welcome}</div>
                   <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-2 leading-tight">${esc(siteText("about.title", L.aboutTitle))}</h2>
-                  <p class="text-[15px] sm:text-base text-slate-600 leading-relaxed mt-4">${esc(siteText("about.text", L.aboutText))}</p>
+                  <p class="text-[15px] sm:text-base text-slate-600 leading-relaxed mt-4 text-justify">${esc(siteText("about.text", L.aboutText))}</p>
                   <div class="flex flex-wrap gap-3 mt-6">
-                      <button type="button" data-tab="profile" class="btn-primary">${L.ctaProfile}<i class="fa-solid fa-arrow-right text-xs"></i></button>
-                      <button type="button" data-tab="fasilitas" class="pager-btn">${L.ctaFacility}</button>
+                      <button type="button" data-tab="profile" class="btn-primary cta-jump">${L.ctaProfile}<i class="fa-solid fa-arrow-right text-xs"></i></button>
+                      <button type="button" data-tab="fasilitas" class="pager-btn cta-jump">${L.ctaFacility}</button>
                   </div>
               </div>
-              <dl id="hero-stats" class="lg:col-span-5 grid grid-cols-2 gap-px bg-slate-200 border border-slate-200 rounded-2xl overflow-hidden"></dl>
+              <div id="hero-stats" class="lg:col-span-5 grid grid-cols-2 gap-4"></div>
           </section>
 
           <section class="mb-16">
@@ -2258,8 +2287,8 @@ function renderHome() {
           <section class="mb-16">
               <div class="flex flex-wrap items-end justify-between gap-4 mb-2 pb-4 border-b border-slate-200">
                   <h2 class="section-title">${L.latest}</h2>
-                  <div class="flex flex-wrap gap-4 text-sm font-semibold">
-                      ${DATA_TABS.map((t) => `<button type="button" data-tab="${t}" class="text-[#003366] hover:underline cursor-pointer">${esc(tx(TABS.find((x) => x.id === t).label))} →</button>`).join("")}
+                  <div class="flex flex-wrap gap-2">
+                      ${DATA_TABS.map((t) => `<button type="button" data-tab="${t}" class="latest-link">${esc(tx(TABS.find((x) => x.id === t).label))}<i class="fa-solid fa-arrow-right text-[10px]"></i></button>`).join("")}
                   </div>
               </div>
               <ul class="divide-y divide-slate-200">${latest}</ul>
@@ -2268,7 +2297,7 @@ function renderHome() {
           <section>
               <div class="flex items-end justify-between gap-4 mb-6">
                   <h2 class="section-title">${L.partnersTitle}</h2>
-                  <button type="button" data-tab="profile" class="text-sm font-semibold text-[#003366] hover:underline cursor-pointer">${L.seeMap} →</button>
+                  <button type="button" data-tab="profile" class="text-sm font-semibold text-[#003366] cursor-pointer see-more">${L.seeMap} →</button>
               </div>
               <div class="marquee"><div class="marquee-track partner-marquee"></div></div>
           </section>`;
@@ -2549,16 +2578,29 @@ const MAP = {
   t: null,
   active: null,
   hover: null,
-  view: "asia",
+  view: "indonesia",
   rafId: null,
   hintT: null,
 };
 const CLUSTER_K = 12;
+// Mulai skala ini (tampilan Indonesia) mitra nasional langsung tampil satu per satu.
+const NATIONAL_K = 4;
+// Tata letak titik & label mitra nasional pada skala Indonesia (sebelum diperbesar ke Jawa),
+// agar titik di Jakarta/Cibinong yang berdekatan tidak saling menumpuk. Satuan: piksel.
+const MID_LAYOUT = {
+  brin: { d: [4, -12], label: [9, -6, "start"] },
+  bpn: { d: [-9, -3], label: [-9, -2, "end"] },
+  big: { d: [-3, 9], label: [-9, 6, "end"] },
+  itb: { d: [2, 8], label: [0, 15, "middle"] },
+  undip: { d: [0, -2], label: [0, -14, "middle"] },
+  its: { d: [0, 0], label: [9, -8, "start"] },
+};
 const VIEWS = {
-  asia: [
-    [92, -12],
-    [142, 38],
+  indonesia: [
+    [94.5, -11.5],
+    [141.5, 6.5],
   ],
+  // Bukan tab: dipakai saat kluster mitra nasional diklik
   java: [
     [105.4, -8.4],
     [113.4, -5.7],
@@ -2666,7 +2708,21 @@ function initNetworkMap() {
   loadLand();
   drawOverlay();
   if (!REDUCED_MOTION) MAP.rafId = requestAnimationFrame(particleLoop);
-  setTimeout(() => setMapView("asia", REDUCED_MOTION ? 0 : 1600), 350);
+  setTimeout(() => setMapView("indonesia", REDUCED_MOTION ? 0 : 1600), 350);
+}
+
+// Cadangan peta dasar: jika fetch JSON gagal (mis. index.html dibuka langsung dari
+// disk lewat file://, yang memblokir fetch), muat data yang sama sebagai skrip.
+function loadWorldScript() {
+  if (window.KBK_WORLD_50M) return Promise.resolve(window.KBK_WORLD_50M);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "assets/vendor/geo/countries-50m.js";
+    s.onload = () =>
+      window.KBK_WORLD_50M ? resolve(window.KBK_WORLD_50M) : reject(new Error("geo"));
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
 }
 
 async function loadLand() {
@@ -2674,10 +2730,11 @@ async function loadLand() {
   const urls = [
     "assets/vendor/geo/countries-50m.json",
     "assets/vendor/geo/countries-110m.json",
+    loadWorldScript,
   ];
   for (const u of urls) {
     try {
-      const world = await d3.json(u);
+      const world = typeof u === "function" ? await u() : await d3.json(u);
       const feats = topojson.feature(
         world,
         world.objects.countries,
@@ -2709,6 +2766,8 @@ function drawOverlay() {
   const L = T();
   const k = MAP.t.k;
   const expanded = k >= CLUSTER_K;
+  const showNational = k >= NATIONAL_K;
+  const midLayout = showNational && !expanded;
   const o = toScreen(UGM);
   const focus = MAP.hover || MAP.active;
 
@@ -2729,8 +2788,14 @@ function drawOverlay() {
       placed.push(n.xy);
     });
   }
+  if (midLayout) {
+    nodes.forEach((n) => {
+      const m = MID_LAYOUT[n.id];
+      if (m) n.xy = [n.xy[0] + m.d[0], n.xy[1] + m.d[1]];
+    });
+  }
   const visible = nodes.filter(
-    (n) => expanded || n.group === "international",
+    (n) => showNational || n.group === "international",
   );
 
   // Garis penghubung
@@ -2776,7 +2841,7 @@ function drawOverlay() {
     lat: d3.mean(NATIONAL_PARTNERS, (p) => p.lat),
   };
   const clusterData =
-    !expanded && k >= 3
+    !showNational && k >= 3
       ? [{ id: "cluster", xy: toScreen(clusterCenter) }]
       : [];
   MAP.gNodes
@@ -2868,7 +2933,11 @@ function drawOverlay() {
       g.select(".dot")
         .attr("fill", col)
         .attr("r", on ? 6.5 : 5);
-      const [dx, dy, anchor] = expanded ? d.label : [10, -8, "start"];
+      const [dx, dy, anchor] = expanded
+        ? d.label
+        : midLayout && MID_LAYOUT[d.id]
+          ? MID_LAYOUT[d.id].label
+          : [10, -8, "start"];
       g.select("text")
         .attr("x", dx)
         .attr("y", dy)
@@ -2912,9 +2981,9 @@ function drawOverlay() {
     .attr("transform", (d) => `translate(${d.xy[0]},${d.xy[1]})`)
     .raise()
     .select("text")
-    .attr("x", expanded ? 0 : 13)
-    .attr("y", expanded ? 22 : 0)
-    .attr("text-anchor", expanded ? "middle" : "start")
+    .attr("x", showNational ? 0 : 13)
+    .attr("y", showNational ? 22 : 0)
+    .attr("text-anchor", showNational ? "middle" : "start")
     .text("Geodesi UGM");
 }
 
@@ -3026,7 +3095,7 @@ function resetMap() {
   MAP.active = null;
   renderPartnerPanel();
   renderActiveCard();
-  setMapView("asia");
+  setMapView("indonesia");
   drawOverlay();
 }
 
@@ -3034,12 +3103,11 @@ function renderMapControls() {
   const v = T().mapViews;
   document.getElementById("map-views").innerHTML = [
     "world",
-    "asia",
-    "java",
+    "indonesia",
   ]
     .map(
       (n) =>
-        `<button type="button" data-mapview="${n}" class="${MAP.view === n ? "active" : ""}">${v[n]}</button>`,
+        `<button type="button" data-mapview="${n}" class="${MAP.view === n || (n === "indonesia" && MAP.view === "java") ? "active" : ""}">${v[n]}</button>`,
     )
     .join("");
   document.getElementById("map-legend").innerHTML = `
@@ -3460,6 +3528,16 @@ function setLanguage(l) {
 }
 
 function bindEvents() {
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    const tab = el.dataset.sort || el.dataset.year;
+    if (!tab) return;
+    if (el.dataset.sort) state.sortMode[tab] = el.value;
+    else state.yearFilter[tab] = el.value;
+    state.archivePage[getCategoryKey(tab, state.activeSubTab[tab])] = 1;
+    renderCategoryTab(tab);
+  });
+
   document.addEventListener("click", (e) => {
     const el = e.target.closest(
       "[data-tab],[data-sub],[data-hl],[data-hl-go],[data-page],[data-page-go],[data-open],[data-partner],[data-mapview],[data-mapzoom],[data-lang],[data-close-modal],[data-facility],[data-close-facility],[data-gallery],[data-gallery-go],[data-feature],[data-feature-step],#menu-btn",
