@@ -1,0 +1,95 @@
+{
+  "_note": "Terjemahan awal zh/ja untuk konten bawaan. Semua ditandai 'auto' agar admin meninjau di panel admin.",
+  "labs": [
+    {"slug": "geodesi-geometri-fisis",
+     "name": {"zh": "大地测量、几何与物理大地测量实验室", "ja": "測地学・幾何測地学・物理測地学研究室"},
+     "area": {"zh": "大地测量学、地球动力学与物理大地测量学", "ja": "測地学・地球ダイナミクス・物理測地学"}},
+    {"slug": "hidrografi",
+     "name": {"zh": "水文测量实验室", "ja": "水路測量研究室"},
+     "area": {"zh": "水文测量", "ja": "水路測量（ハイドログラフィー）"}},
+    {"slug": "survei-keteknikan",
+     "name": {"zh": "工程测量实验室", "ja": "工学測量研究室"},
+     "area": {"zh": "工程测量", "ja": "工学測量"}}
+  ],
+  "focus": {
+    "GNSS/GPS, Geometric Geodesy, Geodynamics, Deformation Monitoring": {"zh": "GNSS/GPS、几何大地测量、地球动力学、形变监测", "ja": "GNSS/GPS、幾何測地学、地球ダイナミクス、変形モニタリング"},
+    "Geodetic Deformation Analysis, Geomatics Engineering, Geodynamics": {"zh": "大地形变分析、测绘工程、地球动力学", "ja": "測地学的変形解析、ジオマティクス工学、地球ダイナミクス"},
+    "GNSS/GPS, Geometric Geodesy, Geodynamics, Deformation": {"zh": "GNSS/GPS、几何大地测量、地球动力学、形变", "ja": "GNSS/GPS、幾何測地学、地球ダイナミクス、変形"},
+    "Geodetic Positioning, CORS/GNSS Infrastructure, Deformation": {"zh": "大地定位、CORS/GNSS 基础设施、形变", "ja": "測地測位、CORS/GNSSインフラ、変形"},
+    "InSAR, Satellite Geodesy GNSS, Earthquake Physics, Active Faults": {"zh": "InSAR、GNSS 卫星大地测量、地震物理、活动断层", "ja": "InSAR、GNSS衛星測地学、地震物理学、活断層"},
+    "Hydrographic Survey, Hydrospatial, Applied Geomatics": {"zh": "水文测量、水域空间信息、应用测绘", "ja": "水路測量、水域空間情報、応用ジオマティクス"},
+    "Geoid & Gravity Modeling, Coastal & Marine Geodesy": {"zh": "大地水准面与重力建模、海岸与海洋大地测量", "ja": "ジオイド・重力モデリング、沿岸・海洋測地学"},
+    "Oceanography & Atmosphere, Marine & Coastal Geomatics": {"zh": "海洋学与大气、海洋与海岸测绘", "ja": "海洋学・大気、海洋・沿岸ジオマティクス"},
+    "Geospatial Law of the Sea, Maritime Boundaries, Ocean Affairs": {"zh": "海洋法的地理空间问题、海洋边界、海洋事务", "ja": "海洋法の地理空間的側面、海洋境界、海洋問題"},
+    "Hydrography & Marine Spatial Mapping": {"zh": "水文测量与海洋空间制图", "ja": "水路測量・海洋空間マッピング"},
+    "Engineering Survey, Deformation Monitoring, Cadastre": {"zh": "工程测量、形变监测、地籍", "ja": "工学測量、変形モニタリング、地籍"},
+    "Engineering & Structural Deformation Survey, Control Networks": {"zh": "工程与结构形变测量、控制网", "ja": "工学・構造物変形測量、基準点網"},
+    "Geomatics Engineering, Geodetic Survey & Spatial Analysis": {"zh": "测绘工程、大地测量与空间分析", "ja": "ジオマティクス工学、測地測量・空間解析"},
+    "Geomatics Engineering, Terrestrial & Engineering Survey": {"zh": "测绘工程、地面测量与工程测量", "ja": "ジオマティクス工学、地上測量・工学測量"}
+  },
+  "facilities": {
+    "total-station": {
+      "title": {"zh": "全站仪", "ja": "トータルステーション"},
+      "description": {"zh": "用于地形、地籍和工程测量的高精度电子测角测距。", "ja": "地形・地籍・工学測量のための高精度な電子測角・測距。"},
+      "how": {"zh": "全站仪照准目标点上的棱镜，利用电磁波测距（EDM）测量水平角、竖直角和斜距，并由这三个量直接计算出点的三维坐标。", "ja": "トータルステーションは目標点のプリズムを視準し、光波測距（EDM）で水平角・鉛直角・斜距離を測定します。これら3つの値から点の3次元座標が直接計算されます。"},
+      "uses": {"zh": ["地形与细部测图", "桥梁和建筑物形变监测", "荷载试验与施工放样"], "ja": ["地形・細部測量", "橋梁・建物の変形モニタリング", "載荷試験・施工時の杭打ち"]}
+    },
+    "gnss": {
+      "title": {"zh": "GNSS 接收机", "ja": "GNSS受信機"},
+      "description": {"zh": "多频卫星信号接收机，用于精密定位、控制网和形变研究。", "ja": "精密測位、基準点網、変形研究のための多周波衛星受信機。"},
+      "how": {"zh": "接收机跟踪至少四颗 GNSS 卫星（GPS、GLONASS、Galileo、北斗）。根据到各卫星的距离计算天线的三维位置；载波相位观测可使精度达到毫米级。", "ja": "受信機は少なくとも4機のGNSS衛星（GPS、GLONASS、Galileo、BeiDou）を追尾します。各衛星までの距離からアンテナの3次元位置を求め、搬送波位相観測によりミリメートル級の精度が得られます。"},
+      "uses": {"zh": ["大地控制网", "活动断层与地壳形变监测", "用于快速测图的 RTK 测量"], "ja": ["測地基準点網", "活断層・地殻変動モニタリング", "迅速な地図作成のためのRTK測量"]}
+    },
+    "cors": {
+      "title": {"zh": "CORS 连续运行参考站", "ja": "CORS（連続観測基準局）"},
+      "description": {"zh": "连续运行参考站，提供定位数据并用于地壳动力学分析。", "ja": "測位データの提供と地殻ダイナミクス解析のための連続観測基準局。"},
+      "how": {"zh": "永久安装的 GNSS 天线全天候记录数据。数据实时传输至服务器，为外业用户生成实时改正（NTRIP/RTK），同时构建揭示构造运动的位置时间序列。", "ja": "恒久的に設置されたGNSSアンテナが24時間データを記録します。データはサーバーに送られ、現場の利用者向けのリアルタイム補正（NTRIP/RTK）を生成すると同時に、地殻変動を示す位置時系列を構築します。"},
+      "uses": {"zh": ["用于测量的 RTK 改正服务", "用于地球动力学的位置时间序列", "局部参考框架"], "ja": ["測量向けRTK補正サービス", "地球ダイナミクスのための位置時系列", "ローカル基準座標系"]}
+    },
+    "tls": {
+      "title": {"zh": "地面激光扫描仪", "ja": "地上型レーザースキャナー"},
+      "description": {"zh": "高密度静态激光扫描，获取建筑、桥梁和文化遗产的三维点云。", "ja": "建物・橋梁・文化財の3次元点群を取得する高密度の静的レーザースキャン。"},
+      "how": {"zh": "扫描仪在三脚架上旋转，向各个方向发射激光脉冲。每个回波成为一个带坐标的点，数以百万计的点构成三维点云。多个测站通过公共标靶进行拼接（配准）。", "ja": "スキャナーは三脚上で回転しながら全方向にレーザーパルスを照射します。各反射が座標付きの1点となり、数百万点が3次元点群を形成します。複数の設置位置のデータは共通ターゲットを用いて統合（レジストレーション）されます。"},
+      "uses": {"zh": ["建筑物和车站的竣工三维模型", "文化遗产记录", "结构形变分析"], "ja": ["建物・駅の竣工3次元モデル", "文化財の記録", "構造物の変形解析"]}
+    },
+    "slam": {
+      "title": {"zh": "SLAM 激光雷达", "ja": "SLAM LiDAR"},
+      "description": {"zh": "基于 SLAM 的移动测图，用于复杂多变环境的三维扫描。", "ja": "複雑で変化する環境の3次元スキャンのためのSLAMベースの移動計測。"},
+      "how": {"zh": "扫描仪由人员携带移动。SLAM（同步定位与建图）算法在估计设备轨迹的同时，利用激光雷达数据构建三维地图，无需依赖 GNSS——适用于室内、隧道和森林。", "ja": "スキャナーを持って移動しながら計測します。SLAM（自己位置推定と地図作成の同時実行）アルゴリズムが機器の軌跡を推定しつつLiDARデータから3次元地図を構築するため、GNSSに依存せず、屋内・トンネル・森林に最適です。"},
+      "uses": {"zh": ["室内与隧道测图", "资产与管线普查", "大范围快速测量"], "ja": ["屋内・トンネルのマッピング", "資産・ユーティリティの台帳整備", "広域の迅速な測量"]}
+    },
+    "sbes": {
+      "title": {"zh": "单波束测深仪", "ja": "シングルビーム音響測深機"},
+      "description": {"zh": "单通道声学测深，获取浅水至近岸水域的水深和水下地形剖面。", "ja": "浅海から沿岸域の水深と海底地形断面を得るシングルチャンネル音響測深。"},
+      "how": {"zh": "船底换能器向水底垂直发射单个声脉冲。水深由脉冲往返时间计算（d = v × t / 2），每个测深点的位置同时由 GNSS 记录。", "ja": "船底のトランスデューサーが水底に向けて真下に1本の音響パルスを発信します。水深はパルスの往復時間から計算され（d = v × t / 2）、各測深点の位置はGNSSで同時に記録されます。"},
+      "uses": {"zh": ["河流、水库和港口测深", "近岸水下地形剖面", "泥沙淤积与侵蚀研究"], "ja": ["河川・ダム湖・港湾の測深", "沿岸域の海底地形断面", "堆砂・侵食の研究"]}
+    },
+    "mbes": {
+      "title": {"zh": "多波束测深仪", "ja": "マルチビーム音響測深機"},
+      "description": {"zh": "多波束条带测深，实现宽覆盖水下地形测量与海底特征识别。", "ja": "広範囲の海底地形測量と海底性状把握のためのマルチビーム（スワス）測深。"},
+      "how": {"zh": "数百个声波束在船下同时呈扇形发射。每次发射获得宽度为水深数倍的一条测深条带，从而实现水底全覆盖测图。", "ja": "数百本の音響ビームが船の下に扇状に同時発信されます。1回の発信で水深の数倍の幅の測深帯が得られ、水底を全面的にマッピングできます。"},
+      "uses": {"zh": ["精细水下地形图", "航道与水下结构物检测", "海底特征识别（后向散射）"], "ja": ["詳細な海底地形図", "航路・水中構造物の点検", "海底性状の把握（後方散乱）"]}
+    }
+  },
+  "site_texts": {
+    "about.title": {"zh": "KBK Geodesi——加札马达大学工学院大地测量工程系", "ja": "KBK Geodesi — ガジャ・マダ大学工学部 測地工学科"},
+    "about.text": {"zh": "大地测量专业领域组（KBK Geodesi）致力于几何大地测量、地球动力学、物理大地测量、水文测量和工程测量的科学与工程发展。通过空间研究、形变监测、海洋边界制图和高精度工程测量，KBK Geodesi 在国家和国际层面支持自然资源管理、防灾减灾和可持续基础设施建设。", "ja": "測地学専門分野グループ（KBK Geodesi）は、幾何測地学、地球ダイナミクス、物理測地学、水路測量、工学測量の研究と技術開発を担っています。空間研究、変形モニタリング、海洋境界の地図化、高精度な工学測量を通じて、国内外における天然資源管理、防災・減災、持続可能なインフラ整備を支えています。"},
+    "banner.home.title": {"zh": "首页", "ja": "ホーム"},
+    "banner.project.title": {"zh": "研究项目", "ja": "研究プロジェクト"},
+    "banner.project.desc": {"zh": "地理空间研究项目：形变监测、海岸与水文测绘以及参考基础设施。", "ja": "変形モニタリング、沿岸・水路マッピング、基準インフラに関する地理空間研究プロジェクト。"},
+    "banner.research.title": {"zh": "研究与出版物", "ja": "研究・出版物"},
+    "banner.research.desc": {"zh": "几何大地测量、地球动力学、物理大地测量、水文测量和工程测量领域的国内外出版物。", "ja": "幾何測地学、地球ダイナミクス、物理測地学、水路測量、工学測量分野の国内外の出版物。"},
+    "banner.pengabdian.title": {"zh": "社会服务", "ja": "社会貢献活動"},
+    "banner.pengabdian.desc": {"zh": "将大地测量专业知识应用于社区赋能、防灾减灾、空间规划和海洋合作。", "ja": "測地学の専門知識を地域社会の支援、防災・減災、空間計画、海洋協力に活用しています。"},
+    "banner.portofolio.title": {"zh": "研究组合", "ja": "研究ポートフォリオ"},
+    "banner.portofolio.desc": {"zh": "KBK Geodesi 研究团队 2022–2026 年概况：专业主题、项目、成果、合作伙伴与影响。", "ja": "KBK Geodesi研究グループのポートフォリオ（2022〜2026年）：専門テーマ、プロジェクト、成果、パートナー、インパクト。"},
+    "banner.profile.title": {"zh": "简介与合作伙伴", "ja": "概要・パートナー"},
+    "banner.profile.desc": {"zh": "KBK Geodesi 概况、负责人与三个实验室，以及国内外合作伙伴网络。", "ja": "KBK Geodesiの概要、代表者と3つの研究室、国内外のパートナーネットワーク。"},
+    "banner.fasilitas.title": {"zh": "实验室设施", "ja": "研究室設備"},
+    "banner.fasilitas.desc": {"zh": "野外测量仪器、水文测深系统、参考站和空间计算设施。", "ja": "野外測量機器、水路測深システム、基準局、空間情報処理設備。"}
+  },
+  "site_texts_new": {
+    "banner.portofolio.title": {"id": "Portofolio Riset", "en": "Research Portfolio"},
+    "banner.portofolio.desc": {"id": "Peta portofolio grup riset KBK Geodesi 2022–2026: tema kepakaran, proyek, luaran, mitra, dan dampak.", "en": "Research group portfolio of KBK Geodesi, 2022–2026: expertise themes, projects, outputs, partners, and impact."}
+  }
+}

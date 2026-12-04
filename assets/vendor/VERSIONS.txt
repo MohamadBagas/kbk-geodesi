@@ -1,0 +1,4 @@
+Pustaka pihak ketiga disalin dari npm (versi dikunci) agar tidak bergantung pada CDN:
+d3 7.9.0, topojson-client 3.1.0, world-atlas 2.0.2, @supabase/supabase-js 2.120.0,
+@fortawesome/fontawesome-free 6.7.2 (hanya woff2).
+Perbarui dengan: npm install <paket>@<versi> lalu salin ulang berkas dist.

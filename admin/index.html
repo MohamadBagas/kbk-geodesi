@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://docs.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Admin — KBK Geodesi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="../assets/site.css" />
+    <link rel="stylesheet" href="../assets/admin.css" />
+  </head>
+  <body class="bg-slate-50 text-slate-800 antialiased">
+    <header class="bg-[#003366] text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <a href="../" class="flex items-center gap-3 font-bold tracking-tight">
+          <span class="w-8 h-8 rounded-lg bg-white/10 grid place-items-center"><i class="fa-solid fa-satellite-dish text-sm"></i></span>
+          <span>KBK Geodesi <span class="font-medium text-blue-100/80">· Admin</span></span>
+        </a>
+        <div id="user-box" class="flex items-center gap-3 text-sm"></div>
+      </div>
+      <div class="h-1 bg-[#F2A900]"></div>
+    </header>
+
+    <noscript>
+      <p class="max-w-xl mx-auto mt-10 p-6 bg-white border rounded-xl">Panel admin membutuhkan JavaScript.</p>
+    </noscript>
+
+    <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 py-6"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="../assets/config.js"></script>
+    <script src="../assets/vendor/supabase.min.js"></script>
+    <script src="../assets/admin.js"></script>
+  </body>
+</html>
