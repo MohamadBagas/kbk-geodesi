@@ -1,0 +1,8 @@
+node_modules/
+.env
+*.local
+supabase/.temp/
+PRIVATE/
+seed_private.sql
+portfolio_seed.json
+portfolio_split.py

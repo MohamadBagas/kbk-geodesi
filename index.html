@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="description" content="KBK Geodesi — Departemen Teknik Geodesi, Fakultas Teknik, Universitas Gadjah Mada." />
+    <title>KBK Geodesi — Departemen Teknik Geodesi FT UGM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" />
+    <link rel="stylesheet" href="assets/site.css" />
+  </head>
+  <body>
+    <!-- Bilah institusi -->
+    <div class="bg-[#00264d] text-white text-xs">
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-3"
+      >
+        <span
+          class="truncate text-blue-100/90 font-medium"
+          data-id="Universitas Gadjah Mada · Fakultas Teknik · Departemen Teknik Geodesi"
+          data-en="Universitas Gadjah Mada · Faculty of Engineering · Department of Geodetic Engineering" data-zh="加札马达大学 · 工学院 · 大地测量工程系" data-ja="ガジャ・マダ大学 · 工学部 · 測地工学科"
+        >
+          Universitas Gadjah Mada · Fakultas Teknik · Departemen Teknik Geodesi
+        </span>
+        <span
+          class="hidden sm:inline-flex items-center gap-2 text-blue-100/80 shrink-0"
+        >
+          <span
+            id="sync-dot"
+            class="w-1.5 h-1.5 rounded-full bg-slate-400"
+          ></span>
+          <span id="data-source-indicator"></span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Banner identitas dengan siluet peralatan geodesi -->
+    <section
+      id="site-banner"
+      class="relative bg-[#003366] text-white overflow-hidden"
+    >
+      <div
+        id="hero-contours"
+        class="absolute inset-0 opacity-[.10] pointer-events-none"
+      ></div>
+      <div
+        class="banner-silhouettes absolute inset-x-0 bottom-0 h-[120px] sm:h-[150px] pointer-events-none"
+      ></div>
+      <div
+        class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-[130px] sm:pb-[160px]"
+      >
+        <a
+          href="#home"
+          data-tab="home"
+          class="inline-flex items-center gap-4 sm:gap-5"
+        >
+          <span class="bg-white rounded-2xl p-2.5 shrink-0 shadow-sm">
+            <img
+              src="https://geodesi.ugm.ac.id/wp-content/uploads/sites/8/2021/06/DTGD-1.png"
+              alt="Logo Departemen Teknik Geodesi FT UGM"
+              class="h-12 sm:h-14 w-auto object-contain"
+              data-fallback="brand"
+            />
+            <span
+              class="hidden w-14 h-14 rounded-lg bg-[#003366] text-white text-[11px] font-bold place-items-center"
+              >DTGD</span
+            >
+          </span>
+          <span class="min-w-0">
+            <span
+              class="block text-[11px] sm:text-xs font-bold uppercase tracking-[.16em] text-[#F2A900]"
+              data-id="Departemen Teknik Geodesi · FT UGM"
+              data-en="Department of Geodetic Engineering · FT UGM" data-zh="大地测量工程系 · UGM 工学院" data-ja="測地工学科 · UGM工学部"
+              >Departemen Teknik Geodesi · FT UGM</span
+            >
+            <span
+              class="block text-3xl sm:text-5xl font-extrabold tracking-tight leading-none mt-2"
+              >KBK Geodesi</span
+            >
+            <span
+              class="block text-sm sm:text-base text-blue-100/90 mt-2"
+              data-id="Kelompok Bidang Keahlian Geodesi"
+              data-en="Geodesy Expertise Group" data-zh="大地测量专业领域组" data-ja="測地学専門分野グループ"
+              >Kelompok Bidang Keahlian Geodesi</span
+            >
+          </span>
+        </a>
+      </div>
+      <div class="relative h-1 bg-[#F2A900]"></div>
+    </section>
+
+    <!-- Navigasi -->
+    <header
+      id="site-header"
+      class="sticky top-0 z-40 bg-white border-b border-slate-200"
+    >
+      <div
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4"
+      >
+        <nav
+          id="nav-desktop"
+          class="hidden lg:flex items-center gap-1"
+          aria-label="Navigasi utama"
+        ></nav>
+        <span class="lg:hidden text-[15px] font-bold text-[#003366]"
+          >KBK Geodesi</span
+        >
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="lang-switch" role="group" aria-label="Bahasa / Language / 语言 / 言語">
+            <button type="button" data-lang="id" lang="id" class="on" aria-pressed="true" title="Bahasa Indonesia">ID</button>
+            <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">EN</button>
+            <button type="button" data-lang="zh" lang="zh" aria-pressed="false" title="中文">中文</button>
+            <button type="button" data-lang="ja" lang="ja" aria-pressed="false" title="日本語">日本語</button>
+          </div>
+          <button
+            type="button"
+            id="menu-btn"
+            class="icon-btn lg:hidden"
+            aria-label="Menu"
+            aria-expanded="false"
+          >
+            <i class="fa-solid fa-bars"></i>
+          </button>
+        </div>
+      </div>
+      <div
+        id="mobile-menu"
+        class="hidden lg:hidden border-t border-slate-200 bg-white"
+      >
+        <div id="nav-mobile" class="max-w-7xl mx-auto px-4"></div>
+      </div>
+    </header>
+
+    <!-- Judul halaman (selain Beranda) -->
+    <section id="page-head" class="bg-white border-b border-slate-200 hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <nav
+          class="text-xs text-slate-500 flex items-center gap-2"
+          aria-label="Breadcrumb"
+        >
+          <a
+            href="#home"
+            data-tab="home"
+            class="hover:text-[#003366]"
+            data-id="Beranda"
+            data-en="Home" data-zh="首页" data-ja="ホーム"
+            >Beranda</a
+          >
+          <i class="fa-solid fa-chevron-right text-[9px] text-slate-300"></i>
+          <span id="page-crumb" class="font-semibold text-slate-700"></span>
+        </nav>
+        <h1
+          id="section-banner-title"
+          class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-3 leading-tight"
+        ></h1>
+        <p
+          id="section-banner-desc"
+          class="text-[15px] text-slate-600 mt-2 max-w-3xl"
+        ></p>
+      </div>
+    </section>
+
+    <!-- Konten -->
+    <main
+      id="main"
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12"
+    >
+      <section id="panel-home" class="tab-panel"></section>
+      <section id="panel-project" class="tab-panel hidden"></section>
+      <section id="panel-research" class="tab-panel hidden"></section>
+      <section id="panel-pengabdian" class="tab-panel hidden"></section>
+      <section id="panel-portofolio" class="tab-panel hidden"></section>
+
+      <!-- Profil & Mitra -->
+      <section id="panel-profile" class="tab-panel hidden">
+        <div id="profile-intro" class="mb-20"></div>
+
+        <div class="mb-20">
+          <div class="text-center mb-10">
+            <div class="eyebrow" data-id="Organisasi" data-en="Organization" data-zh="组织" data-ja="組織">
+              Organisasi
+            </div>
+            <h2
+              class="section-title mt-2"
+              data-id="Struktur Organisasi KBK Geodesi"
+              data-en="KBK Geodesi Organizational Structure" data-zh="KBK Geodesi 组织结构" data-ja="KBK Geodesi 組織図"
+            >
+              Struktur Organisasi KBK Geodesi
+            </h2>
+          </div>
+          <div id="org-structure"></div>
+        </div>
+
+        <div class="mb-20">
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <div class="eyebrow" data-id="Jejaring" data-en="Network" data-zh="网络" data-ja="ネットワーク">
+                Jejaring
+              </div>
+              <h2
+                class="section-title mt-2"
+                data-id="Peta Jejaring Mitra"
+                data-en="Partner Network Map" data-zh="合作伙伴网络地图" data-ja="パートナーネットワーク地図"
+              >
+                Peta Jejaring Mitra
+              </h2>
+              <p
+                class="text-sm text-slate-500 mt-1 max-w-2xl"
+                data-id="Setiap garis menghubungkan Geodesi UGM di Yogyakarta dengan satu mitra. Pilih mitra untuk memusatkan peta."
+                data-en="Each line connects Geodesi UGM in Yogyakarta with a partner. Select a partner to focus the map." data-zh="每条线连接日惹的 UGM 大地测量系与一个合作伙伴。选择合作伙伴即可将地图聚焦于该处。" data-ja="各線はジョグジャカルタのUGM測地学科と各パートナーを結んでいます。パートナーを選ぶと地図がその位置に移動します。"
+              >
+                Setiap garis menghubungkan Geodesi UGM di Yogyakarta dengan satu
+                mitra. Pilih mitra untuk memusatkan peta.
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="grid lg:grid-cols-12 bg-white border border-slate-200 rounded-2xl overflow-hidden"
+          >
+            <div
+              class="lg:col-span-8 relative map-wrap aspect-[1000/520] lg:aspect-auto lg:min-h-[560px]"
+            >
+              <div
+                id="map-views"
+                class="segmented on-map absolute top-3 left-3 z-10"
+              ></div>
+              <div class="absolute top-3 right-3 z-10 flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  class="icon-btn shadow-sm"
+                  data-mapzoom="in"
+                  aria-label="Zoom in"
+                >
+                  <i class="fa-solid fa-plus text-xs"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn shadow-sm"
+                  data-mapzoom="out"
+                  aria-label="Zoom out"
+                >
+                  <i class="fa-solid fa-minus text-xs"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn shadow-sm"
+                  data-mapzoom="reset"
+                  aria-label="Reset"
+                >
+                  <i class="fa-solid fa-rotate-left text-xs"></i>
+                </button>
+              </div>
+              <svg
+                id="network-map"
+                viewBox="0 0 1000 520"
+                preserveAspectRatio="xMidYMid slice"
+                class="absolute inset-0 w-full h-full"
+                role="img"
+                aria-label="Peta jejaring mitra KBK Geodesi UGM"
+              ></svg>
+              <div id="map-tooltip" class="map-tooltip"></div>
+              <div id="map-hint" class="map-hint"></div>
+              <div
+                id="map-active-card"
+                class="hidden absolute bottom-3 right-3 z-10 w-[min(320px,calc(100%-24px))] bg-white rounded-xl border border-slate-200 shadow-lg p-4 fade-in"
+              ></div>
+              <div
+                id="map-legend"
+                class="hidden sm:flex absolute bottom-3 left-3 z-10 items-center gap-4 bg-white/90 rounded-lg px-3 py-2 text-xs text-slate-600 shadow-sm"
+              ></div>
+            </div>
+            <aside
+              id="partner-panel"
+              class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-slate-200"
+            ></aside>
+          </div>
+        </div>
+
+        <!-- Logo mitra dinamis -->
+        <div class="pt-12 border-t border-slate-200">
+          <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <div
+                class="eyebrow"
+                data-id="Nasional & Internasional"
+                data-en="National & International" data-zh="国内与国际" data-ja="国内・海外"
+              >
+                Nasional &amp; Internasional
+              </div>
+              <h2
+                class="section-title mt-2"
+                data-id="Mitra Kolaborasi"
+                data-en="Collaboration Partners" data-zh="合作伙伴" data-ja="連携パートナー"
+              >
+                Mitra Kolaborasi
+              </h2>
+            </div>
+          </div>
+          <div class="marquee">
+            <div class="marquee-track partner-marquee"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fasilitas -->
+      <section id="panel-fasilitas" class="tab-panel hidden">
+        <div class="mb-8">
+          <h2
+            class="section-title"
+            data-id="Fasilitas Laboratorium"
+            data-en="Laboratory Facilities" data-zh="实验室设施" data-ja="研究室設備"
+          >
+            Fasilitas Laboratorium
+          </h2>
+          <p
+            class="text-sm text-slate-500 mt-1"
+            data-id="Perangkat dan infrastruktur pendukung akuisisi, pemrosesan, dan analisis data geospasial."
+            data-en="Instruments and infrastructure for geospatial data acquisition, processing, and analysis." data-zh="支持地理空间数据采集、处理与分析的仪器和基础设施。" data-ja="地理空間データの取得・処理・解析を支える機器とインフラ。"
+          >
+            Perangkat dan infrastruktur pendukung akuisisi, pemrosesan, dan
+            analisis data geospasial.
+          </p>
+        </div>
+        <h3
+          class="text-base font-bold text-slate-900 mb-4"
+          data-id="Peralatan Survei"
+          data-en="Survey Equipment" data-zh="测量设备" data-ja="測量機器"
+        >
+          Peralatan Survei
+        </h3>
+        <div
+          id="facilities-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
+        ></div>
+        <div id="workstation-section" class="mt-14"></div>
+      </section>
+    </main>
+
+    <footer class="relative bg-[#00264d] text-white mt-16 overflow-hidden">
+      <div
+        class="banner-silhouettes absolute inset-x-0 top-0 h-[110px] opacity-70 pointer-events-none"
+      ></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-8">
+        <div
+          class="grid sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-8 border-b border-white/10"
+        >
+          <div class="lg:col-span-5">
+            <div class="text-2xl font-extrabold tracking-tight">
+              KBK Geodesi
+            </div>
+            <div
+              class="text-sm text-blue-100/80 mt-1"
+              data-id="Kelompok Bidang Keahlian Geodesi"
+              data-en="Geodesy Expertise Group" data-zh="大地测量专业领域组" data-ja="測地学専門分野グループ"
+            >
+              Kelompok Bidang Keahlian Geodesi
+            </div>
+            <p class="text-sm text-blue-100/70 mt-4 leading-relaxed">
+              <span
+                data-id="Departemen Teknik Geodesi, Fakultas Teknik, Universitas Gadjah Mada"
+                data-en="Department of Geodetic Engineering, Faculty of Engineering, Universitas Gadjah Mada" data-zh="加札马达大学工学院大地测量工程系" data-ja="ガジャ・マダ大学 工学部 測地工学科"
+                >Departemen Teknik Geodesi, Fakultas Teknik, Universitas Gadjah
+                Mada</span
+              ><br />
+              Jl. Grafika No. 2, Kampus UGM, Yogyakarta 55281
+            </p>
+          </div>
+          <div class="lg:col-span-3">
+            <div
+              class="text-[11px] font-bold uppercase tracking-[.16em] text-[#F2A900] mb-3"
+              data-id="Halaman"
+              data-en="Pages" data-zh="页面" data-ja="ページ"
+            >
+              Halaman
+            </div>
+            <ul id="footer-nav" class="space-y-2 text-sm"></ul>
+          </div>
+          <div class="lg:col-span-4">
+            <div
+              class="text-[11px] font-bold uppercase tracking-[.16em] text-[#F2A900] mb-3"
+              data-id="Tautan"
+              data-en="Links" data-zh="链接" data-ja="リンク"
+            >
+              Tautan
+            </div>
+            <ul class="space-y-2 text-sm text-blue-100/85">
+              <li>
+                <a
+                  href="https://geodesi.ugm.ac.id/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-white hover:underline"
+                  data-id="Departemen Teknik Geodesi FT UGM"
+                  data-en="Department of Geodetic Engineering FT UGM" data-zh="UGM 工学院大地测量工程系" data-ja="UGM工学部 測地工学科"
+                  >Departemen Teknik Geodesi FT UGM</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://ugm.ac.id/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-white hover:underline"
+                  >Universitas Gadjah Mada</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://layanangeodesiugm.github.io/peminjaman-pc-lab/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hover:text-white hover:underline"
+                  data-id="Peminjaman PC Lab"
+                  data-en="Lab PC Booking" data-zh="实验室电脑预约" data-ja="研究室PCの予約"
+                  >Peminjaman PC Lab</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div
+          class="pt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-100/60"
+        >
+          <span>© KBK Geodesi · Departemen Teknik Geodesi FT UGM</span>
+          <span>Yogyakarta, Indonesia</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Modal detail -->
+    <div id="detail-modal" class="modal" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div
+        class="modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div
+          id="modal-illustration"
+          class="relative aspect-[16/7] bg-[#003366] overflow-hidden rounded-t-[20px]"
+        ></div>
+        <div
+          class="flex items-start justify-between gap-4 p-6 sm:p-8 border-b border-slate-100"
+        >
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <span id="modal-year" class="year-chip"></span>
+              <span id="modal-venue" class="chip"></span>
+            </div>
+            <h3
+              id="modal-title"
+              class="text-xl sm:text-2xl font-bold leading-snug text-slate-900"
+            ></h3>
+            <p id="modal-author" class="mt-2 text-sm text-slate-600"></p>
+          </div>
+          <button
+            type="button"
+            class="icon-btn shrink-0"
+            data-close-modal
+            aria-label="Tutup"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="p-6 sm:p-8 space-y-6 text-[15px] text-slate-700">
+          <div>
+            <h4 class="eyebrow mb-2" data-id="Abstrak" data-en="Abstract" data-zh="摘要" data-ja="概要">
+              Abstrak
+            </h4>
+            <p id="modal-abstract-text" class="leading-relaxed"></p>
+          </div>
+          <div class="pt-6 border-t border-slate-100">
+            <h4 class="eyebrow mb-2" data-id="Metode" data-en="Method" data-zh="方法" data-ja="方法">
+              Metode
+            </h4>
+            <p id="modal-method-text" class="leading-relaxed"></p>
+          </div>
+          <div class="pt-6 border-t border-slate-100">
+            <h4 class="eyebrow mb-2" data-id="Hasil" data-en="Result" data-zh="结果" data-ja="結果">Hasil</h4>
+            <p id="modal-result-text" class="leading-relaxed"></p>
+          </div>
+          <a
+            id="modal-external-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-primary hidden"
+          >
+            <span data-id="Buka tautan referensi" data-en="Open reference link" data-zh="打开参考链接" data-ja="参考リンクを開く"
+              >Buka tautan referensi</span
+            >
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal fasilitas (galeri foto + ilustrasi cara kerja) -->
+    <div id="facility-modal" class="modal" aria-hidden="true">
+      <div class="modal-backdrop" data-close-facility></div>
+      <div
+        class="modal-panel !max-w-5xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="facility-title"
+      >
+        <div
+          class="flex items-center justify-between gap-4 px-6 sm:px-8 py-5 border-b border-slate-100"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <span
+              id="facility-icon"
+              class="w-10 h-10 rounded-xl bg-[#eef3f9] text-[#003366] grid place-items-center shrink-0"
+            ></span>
+            <div class="min-w-0">
+              <div
+                id="facility-index"
+                class="text-xs font-semibold text-slate-400 tabular"
+              ></div>
+              <h3
+                id="facility-title"
+                class="text-lg sm:text-xl font-bold text-slate-900 leading-snug"
+              ></h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="icon-btn shrink-0"
+            data-close-facility
+            aria-label="Tutup"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="p-6 sm:p-8 grid lg:grid-cols-2 gap-8">
+          <div>
+            <div class="eyebrow mb-3" data-id="Foto" data-en="Photos" data-zh="照片" data-ja="写真">Foto</div>
+            <div id="facility-gallery"></div>
+          </div>
+          <div>
+            <p
+              id="facility-desc"
+              class="text-[15px] font-semibold text-slate-800 leading-relaxed"
+            ></p>
+            <div
+              class="eyebrow mt-6 mb-2"
+              data-id="Cara kerja"
+              data-en="How it works" data-zh="工作原理" data-ja="仕組み"
+            >
+              Cara kerja
+            </div>
+            <p
+              id="facility-how"
+              class="text-sm text-slate-600 leading-relaxed"
+            ></p>
+            <div
+              class="eyebrow mt-6 mb-2"
+              data-id="Penggunaan di KBK"
+              data-en="Used for" data-zh="用途" data-ja="用途"
+            >
+              Penggunaan di KBK
+            </div>
+            <ul
+              id="facility-uses"
+              class="space-y-2 text-sm text-slate-700"
+            ></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="assets/config.js"></script>
+    <script src="assets/vendor/d3.min.js"></script>
+    <script src="assets/vendor/topojson-client.min.js"></script>
+    <script src="assets/app.js"></script>
+  </body>
+</html>
