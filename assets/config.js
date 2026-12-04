@@ -7,6 +7,6 @@
 //
 // Biarkan kosong untuk menjalankan website dengan data bawaan (tanpa database).
 window.KBK_CONFIG = {
-  supabaseUrl: "https://teckpjusxexhscvemejf.supabase.co", // contoh: "https://abcdefghijkl.supabase.co"
-  supabaseAnonKey: "sb_publishable_DRSZ5lCwnFH-p9jDaNDAGA_JnEc2dH6", // contoh: "sb_publishable_..." atau "eyJhbGciOi..."
+  supabaseUrl: "", // contoh: "https://abcdefghijkl.supabase.co"
+  supabaseAnonKey: "", // contoh: "sb_publishable_..." atau "eyJhbGciOi..."
 };

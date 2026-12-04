@@ -324,7 +324,7 @@
     const redirectTo = location.origin + location.pathname;
     const { error } = await sb.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo, queryParams: { hd: "ugm.ac.id", prompt: "select_account" } },
+      options: { redirectTo, queryParams: { prompt: "select_account" } },
     });
     if (error) fail(error, "Login");
   }
@@ -349,6 +349,7 @@
         el("p", { class: "text-sm text-slate-600 mt-2", text: "Gunakan akun Google UGM (@ugm.ac.id) yang sudah didaftarkan sebagai admin." }),
         el("button", { class: "btn btn-primary mt-6 w-full justify-center", type: "button", onclick: login }, icon("fa-brands fa-google"), "Masuk dengan Google"),
         el("p", { class: "text-xs text-slate-400 mt-4", text: "Akun yang tidak terdaftar akan ditolak oleh server." }),
+        el("a", { class: "text-xs text-[#003366] underline mt-2 inline-block", href: "../privacy.html", text: "Kebijakan Privasi / Privacy Policy" }),
       ),
     );
   }

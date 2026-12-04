@@ -687,5 +687,12 @@ if missing:
 out = re.sub(r'data-en="([^"]*)"',
              lambda m: f'data-en="{m.group(1)}" data-zh="{STATIC[m.group(1).replace("&amp;", "&")][0]}" data-ja="{STATIC[m.group(1).replace("&amp;", "&")][1]}"',
              out)
+# Tautan kebijakan privasi di footer (dibutuhkan Google untuk login admin)
+_anchor = '            <ul class="space-y-2 text-sm text-blue-100/85">\n              <li>\n                <a\n                  href="https://geodesi.ugm.ac.id/"'
+_link = ('            <ul class="space-y-2 text-sm text-blue-100/85">\n              <li>\n'
+         '                <a href="privacy.html" class="hover:text-white hover:underline"\n'
+         '                  data-id="Kebijakan Privasi" data-en="Privacy Policy" data-zh="隐私政策" data-ja="プライバシーポリシー">Kebijakan Privasi</a>\n'
+         '              </li>\n              <li>\n                <a\n                  href="https://geodesi.ugm.ac.id/"')
+out = rep(out, _anchor, _link, label="privacy link")
 (root / "index.html").write_text(out, encoding="utf-8")
 print("OK: index.html, assets/app.js, assets/site.src.css")
