@@ -882,6 +882,28 @@ const EXPERTISE_AREAS = [
   { id: "Survei Keteknikan", en: "Engineering Surveying" },
 ];
 
+// Deskripsi singkat tiap bidang keahlian (urutan sama dengan EXPERTISE_AREAS / tabel labs)
+const EXPERTISE_DESC = [
+  {
+    id: "Penentuan posisi teliti dengan GNSS dan CORS, pemantauan deformasi kerak bumi dan sesar aktif (termasuk InSAR), serta pemodelan geoid dan medan gaya berat.",
+    en: "Precise positioning with GNSS and CORS, monitoring of crustal deformation and active faults (including InSAR), and geoid and gravity field modelling.",
+    zh: "利用 GNSS 和 CORS 进行精密定位，监测地壳形变与活动断层（包括 InSAR），以及大地水准面与重力场建模。",
+    ja: "GNSS・CORSによる精密測位、地殻変動と活断層のモニタリング（InSARを含む）、ジオイド・重力場のモデリング。",
+  },
+  {
+    id: "Survei batimetri dengan echosounder single- dan multibeam, pemetaan wilayah pesisir dan perairan, serta aspek geospasial hukum laut dan batas maritim.",
+    en: "Bathymetric surveys with single- and multibeam echosounders, coastal and marine mapping, and the geospatial aspects of the law of the sea and maritime boundaries.",
+    zh: "使用单波束和多波束测深仪进行水深测量，海岸与水域测图，以及海洋法与海洋边界的地理空间问题。",
+    ja: "シングルビーム・マルチビーム測深機による水深測量、沿岸・海域のマッピング、海洋法と海洋境界の地理空間的側面。",
+  },
+  {
+    id: "Survei rekayasa presisi tinggi untuk konstruksi dan infrastruktur, pemantauan deformasi jembatan dan bangunan, jaring kontrol, serta pemindaian 3D dengan laser scanner.",
+    en: "High-precision engineering surveys for construction and infrastructure, deformation monitoring of bridges and buildings, control networks, and 3D laser scanning.",
+    zh: "面向施工与基础设施的高精度工程测量、桥梁和建筑物形变监测、控制网以及三维激光扫描。",
+    ja: "建設・インフラ向けの高精度な工学測量、橋梁・建物の変形モニタリング、基準点網、3次元レーザースキャン。",
+  },
+];
+
 // =====================================================================
 // 2. Teks antarmuka (ID / EN)
 // =====================================================================
@@ -1911,7 +1933,7 @@ function getDistinctLecturerHighlights(items) {
 function renderPanelShell(tab) {
   const L = T();
   document.getElementById(`panel-${tab}`).innerHTML = `
-          <div class="mb-10"><div class="segmented" id="${tab}-subtabs" role="tablist"></div></div>
+          <div class="-mt-4 sm:-mt-5 mb-6"><div class="segmented" id="${tab}-subtabs" role="tablist"></div></div>
 
           <section class="mb-16">
               <div class="flex items-end justify-between gap-4 mb-5">
@@ -2482,14 +2504,22 @@ function renderProfileIntro() {
               </div>
               <div class="lg:col-span-5">
                   <div class="text-xs font-semibold text-slate-500 mb-3">${L.areas}</div>
-                  <ol class="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100">
-                      ${EXPERTISE_AREAS.map(
-                        (a, i) => `
-                          <li class="flex items-center gap-4 px-5 py-3.5">
-                              <span class="text-xs font-bold text-[#F2A900] tabular w-6">${pad2(i + 1)}</span>
-                              <span class="text-[15px] font-semibold text-slate-800">${tx(a)}</span>
-                          </li>`,
-                      ).join("")}
+                  <ol class="area-list">
+                      ${EXPERTISE_AREAS.map((a, i) => {
+                        const open = OPEN_AREAS.has(i);
+                        const desc = EXPERTISE_DESC[i] ? tx(EXPERTISE_DESC[i]) : "";
+                        return `
+                          <li class="area-item${open ? " open" : ""}">
+                              <button type="button" class="area-head" data-area-toggle="${i}" aria-expanded="${open}" aria-controls="area-panel-${i}">
+                                  <span class="area-num tabular">${pad2(i + 1)}</span>
+                                  <span class="area-name">${esc(tx(a))}</span>
+                                  <i class="fa-solid fa-chevron-down area-chevron" aria-hidden="true"></i>
+                              </button>
+                              <div class="area-panel" id="area-panel-${i}" role="region">
+                                  <div class="area-panel-inner"><p>${esc(desc)}</p></div>
+                              </div>
+                          </li>`;
+                      }).join("")}
                   </ol>
               </div>
           </div>`;
@@ -3121,6 +3151,20 @@ function logoImg(p, cls = "") {
                    data-srcs="${esc(p.logos.join("|"))}" data-i="0" data-fallback="logo">`;
 }
 
+// Bidang keahlian: klik untuk membuka/menutup deskripsi (efek dropdown)
+const OPEN_AREAS = new Set();
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-area-toggle]");
+  if (!btn) return;
+  const i = Number(btn.dataset.areaToggle);
+  const item = btn.closest(".area-item");
+  const open = !item.classList.contains("open");
+  if (open) OPEN_AREAS.add(i);
+  else OPEN_AREAS.delete(i);
+  item.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", String(open));
+});
+
 // Coba sumber logo berikutnya; jika semua gagal, tampilkan nama singkat
 function logoNext(img) {
   const list = (img.dataset.srcs || "").split("|");
@@ -3199,7 +3243,7 @@ function renderMarquee() {
   const tiles = ALL_PARTNERS.map(
     (p) => `
           <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" class="logo-tile" title="${esc(p.fullName)}">
-              ${logoImg(p)}
+              <span class="logo-box">${logoImg(p)}</span>
               <span class="logo-caption">${esc(p.name)}</span>
           </a>`,
   ).join("");
