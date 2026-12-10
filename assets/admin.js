@@ -1411,14 +1411,29 @@
     return h.toString(36);
   };
   const normTitle = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const PF_INTL = /\b(international|internasional|global|jepang|japan|qatar|australia|asean|fao|gef|dfat|kakenhi|mext|aus4asean|unesco|nagoya|ncku|taiwan|georgetown|mediterania|arctic|bbnj|scarborough|vietnam|thailand|kamboja|china|tonkin|wcu|kemitraan internasional)\b/i;
+  const PF_INTL = /\b(international|internasional|global|jepang|japan|qatar|australia|asean|fao|gef|dfat|kakenhi|mext|aus4asean|unesco|nagoya|ncku|taiwan|georgetown|mediterania|arctic|bbnj|scarborough|vietnam|thailand|kamboja|china|tonkin|wcu|kemitraan internasional|manila|philippines|filipina|singapura|singapore)\b/i;
   const PF_PUBVENUE = /\b(journal|jurnal|conference|conf\.?|proceedings|prosiding|geosciences|land|ijmcl|apjolp|f1000research|iop|aip|ieee|mdpi|elsevier|springer|scopus|q[1-4]|bab buku|book chapter|engineering headway|environmental challenges|communications in science|icares)\b/i;
-  const PF_PENGABDIAN = /\b(pengabdian|pkm|masyarakat|sosialisasi|pelatihan|penyuluhan|pendampingan|community|video visualisasi|edukasi)\b/i;
+  const PF_PENGABDIAN = /\b(pengabdian|pkm|masyarakat|sosialisasi|pelatihan|penyuluhan|pendampingan|community|video visualisasi|edukasi|diseminasi|tenaga ahli|narasumber|workshop|webinar|kuliah tamu|bimbingan teknis|bimtek)\b/i;
+  // Hibah/skema penelitian → Riset & Publikasi (bukan Proyek)
+  const PF_RISET = /\b(riset|penelitian|research|katalis|kakenhi|mext|bima|rki|hibah|hilirisasi|pengembangan (model|sistem)|evaluation|investigation|enhancing|monitoring deformasi|space observation|pemantauan (level|kelembaban))\b/i;
+  // Pekerjaan untuk instansi/industri (kontrak, kajian, survei, tim ahli) → Proyek
+  const PF_PROYEK = /^(pt|cv|kementerian|klh|bplh|brgm|bbws|ft ugm|pemda|pemkab|pemprov|bpbd|fao|aus4asean|dfat|tetra tech)\b|\b(survei|pengukuran|pemetaan (batimetri|topografi)|kaji ulang|kajian|skkni|policy brief|tim ahli|stakeholder mapping|desain)\b/i;
+  // Baris di kolom Capaian/Sinergi/Luaran yang merupakan kegiatan pengabdian
+  const PF_PENGABDIAN_LINE = /^(pelatihan|diseminasi|tenaga ahli|sosialisasi|penyuluhan|pendampingan|workshop|webinar|kuliah tamu|narasumber|bimbingan teknis|bimtek|pengabdian|pkm)\b/i;
+  const PF_COLS = { projects: "Proyek", outputs: "Luaran", outcomes: "Capaian", synergy: "Sinergi" };
   const PF_SKIP = /^(sumber|source|rekam jejak|track record)\s*:/i;
 
   function parsePortfolioLine(raw, from, pf) {
     let line = raw.replace(/\s+/g, " ").trim().replace(/[.;]\s*$/, "");
     if (!line || PF_SKIP.test(line)) return null;
+    // "Tenaga ahli — PUSGEN" → "Tenaga ahli PUSGEN" (judul utuh, bukan dipisah jadi mitra)
+    line = line.replace(/^(tenaga ahli|narasumber)\s+[—–-]\s+/i, (_m, a) => `${a} `);
+    // Kolom Capaian/Sinergi: judul cukup sampai titik koma pertama, sisanya jadi deskripsi
+    let tail = "";
+    if ((from === "outcomes" || from === "synergy") && line.includes(";")) {
+      tail = line.slice(line.indexOf(";") + 1).trim();
+      line = line.slice(0, line.indexOf(";")).trim();
+    }
     const urls = line.match(/https?:\/\/[^\s)]+/g) || [];
     const link = (urls.find((u) => !/scholar\.google|sinta\.|orcid\.org/i.test(u)) || "").replace(/[.,;]+$/, "");
     line = line.replace(/\s*https?:\/\/[^\s)]+/g, "").replace(/[.,;:\s]+$/, "").trim();
@@ -1452,7 +1467,7 @@
     const dash = title.split(/\s+—\s+/);
     if (dash.length >= 2) {
       const left = dash[0], right = dash.slice(1).join(" — ");
-      const funderFirst = from === "projects" && left.length <= 60 && right.length > left.length;
+      const funderFirst = (from === "projects" && left.length <= 60 && right.length > left.length);
       if (funderFirst) { venue = venue ? `${left} • ${venue}` : left; title = right; }
       else { title = left; venue = venue ? `${right} • ${venue}` : right; }
     }
@@ -1460,6 +1475,7 @@
     venue = venue.replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").trim();
     title = title.replace(/^[\s—–-]+|[\s—–-]+$/g, "").trim();
     if (title.length < 8) return null;
+    if (tail) extra = extra ? `${tail}\n${extra}` : tail;
     title = title.charAt(0).toUpperCase() + title.slice(1);
 
     if (yearLabel) {
@@ -1472,13 +1488,22 @@
 
     const all = `${raw} ${pf.unitText}`;
     let category, strong;
-    if (from === "outputs") {
+    if (from === "outcomes" || from === "synergy" || (from === "outputs" && PF_PENGABDIAN_LINE.test(raw.trim()))) {
+      // Hanya baris yang jelas berupa kegiatan pengabdian yang diambil dari kolom ini
+      if (!PF_PENGABDIAN_LINE.test(raw.trim())) return null;
+      category = "pengabdian";
+      strong = true;
+    } else if (from === "outputs") {
       category = "research";
       strong = !!link || PF_PUBVENUE.test(venue) || /\((?:[^()]*,\s*)?(?:19|20)\d\d\)/.test(raw);
       if (/^\d+\s|^(satu|dua|tiga|empat|lima)\s+(publikasi|artikel)|^(skripsi|prototipe|purwarupa|algoritma|model inversi|naskah|visualisasi|produk|diseminasi)/i.test(raw)) strong = false;
     } else {
-      category = PF_PENGABDIAN.test(raw) ? "pengabdian" : "project";
-      strong = true;
+      // Kolom Proyek: pengabdian > penelitian (hibah riset) > proyek (instansi/industri)
+      category = PF_PENGABDIAN.test(raw) ? "pengabdian"
+        : PF_PROYEK.test(raw) && !/\b(riset|penelitian|research)\b/i.test(raw) ? "project"
+        : PF_RISET.test(raw) ? "research"
+        : "project";
+      strong = !/^rekam jejak/i.test(raw);
     }
     const scope = PF_INTL.test(all) || (category === "research" && !/nasional|national|sinta/i.test(venue) && (link.includes("doi.org") || PF_PUBVENUE.test(venue)))
       ? "internasional" : "nasional";
@@ -1494,12 +1519,13 @@
       authors: (pf.lead_name || "").slice(0, 1500),
       source_key: `pf:${pf.slug}:${slugify(title).slice(0, 50)}-${hash36(normTitle(title))}`,
       raw,
+      from,
     };
   }
 
   async function renderPortfolioSync(main) {
     const [{ data: pfs, error: e1 }, { data: acts, error: e2 }] = await Promise.all([
-      sb.from("portfolios").select("id,slug,unit,lead_name,period,projects,outputs,published,sort").order("sort"),
+      sb.from("portfolios").select("id,slug,unit,lead_name,period,projects,outputs,outcomes,synergy,published,sort").order("sort"),
       sb.from("activities").select("id,category,scope,year,year_label,title,venue,link,authors,abstract,source_key,portfolio_id,published,tr_status,updated_at").limit(5000),
     ]);
     if (e1) throw e1;
@@ -1544,7 +1570,7 @@
       for (const p of pfs) {
         if (want && p.slug !== want) continue;
         const pf = { ...p, unitText: firstText(p.unit) };
-        for (const from of ["projects", "outputs"]) {
+        for (const from of Object.keys(PF_COLS)) {
           const text = p[from]?.id || p[from]?.en || "";
           for (const line of text.split("\n")) {
             const c = parsePortfolioLine(line, from, pf);
@@ -1587,7 +1613,7 @@
       for (const c of rows) {
         const editable = c.action === "insert" || c.action === "update";
         const chk = el("input", { type: "checkbox", checked: c.checked, disabled: c.action === "none", "aria-label": "Pilih", onchange: (e) => { c.checked = e.target.checked; count(); } });
-        const cat = el("select", { class: "inp", disabled: !editable, "aria-label": "Kategori", onchange: (e) => (c.category = e.target.value) }, CATS.map(([v, l]) => el("option", { value: v, text: l })));
+        const cat = el("select", { class: "inp", disabled: !editable, "aria-label": "Kategori", onchange: (e) => { c.category = e.target.value; count(); } }, CATS.map(([v, l]) => el("option", { value: v, text: l })));
         cat.value = c.category;
         const scope = el("select", { class: "inp", disabled: !editable, "aria-label": "Skala", onchange: (e) => (c.scope = e.target.value) }, SCOPES.map(([v, l]) => el("option", { value: v, text: l })));
         scope.value = c.scope;
@@ -1599,7 +1625,7 @@
             el("div", { class: "text-sm font-semibold text-slate-900", text: c.title }),
             c.venue ? el("div", { class: "text-xs text-slate-500 mt-0.5", text: c.venue }) : null,
             c.link ? el("div", { class: "text-xs text-[#003366] truncate max-w-[420px]", text: c.link }) : null,
-            el("div", { class: "text-[11px] text-slate-400 mt-1", text: `${firstText(c.pf.unit).slice(0, 60)}${c.pf.published ? "" : " (portofolio masih draf)"}` }),
+            el("div", { class: "text-[11px] text-slate-400 mt-1", text: `${firstText(c.pf.unit).slice(0, 60)}${c.from ? ` · kolom ${PF_COLS[c.from]}` : ""}${c.pf.published ? "" : " (portofolio masih draf)"}` }),
           ),
           el("td", {}, cat),
           el("td", {}, scope),
@@ -1612,7 +1638,8 @@
     function count() {
       const n = rows.filter((c) => c.checked && c.action !== "none").length;
       const k = (a) => rows.filter((c) => c.action === a).length;
-      summary.textContent = `${k("insert")} baru · ${k("update")} perlu diperbarui · ${k("link")} sudah ada · ${k("none")} sudah sinkron${k("orphan") ? ` · ${k("orphan")} tidak ada lagi` : ""} — ${n} dicentang`;
+      const cat = (v) => rows.filter((c) => c.checked && c.action !== "none" && c.action !== "orphan" && c.category === v).length;
+      summary.textContent = `Dicentang: ${cat("project")} Proyek · ${cat("research")} Riset & Publikasi · ${cat("pengabdian")} Pengabdian — ${k("insert")} baru · ${k("update")} perlu diperbarui · ${k("link")} sudah ada · ${k("none")} sudah sinkron${k("orphan") ? ` · ${k("orphan")} tidak ada lagi` : ""} — ${n} dicentang`;
       saveBtn.disabled = !n;
     }
 
@@ -1681,7 +1708,7 @@
     pfSel.addEventListener("change", () => { S.syncSlug = pfSel.value; build(); });
     main.append(
       heading("Sinkron dari portofolio",
-        "Membaca kolom Proyek dan Luaran setiap portofolio (satu baris = satu kegiatan), lalu menambah atau memperbarui daftar Proyek, Riset & Publikasi, dan Pengabdian. Kolom INTERNAL tidak dibaca.",
+        "Membaca kolom Proyek, Luaran, Capaian, dan Sinergi setiap portofolio (satu baris = satu kegiatan), lalu menambah atau memperbarui daftar Proyek, Riset & Publikasi, dan Pengabdian. Kolom INTERNAL tidak dibaca.",
         saveBtn),
       el("div", { class: "card p-4 mb-4 flex flex-wrap items-center gap-4" },
         pfSel,
@@ -1689,7 +1716,7 @@
         el("label", { class: "flex items-center gap-2 text-sm text-slate-700", for: "sync-tr" }, trChk, "Terjemahkan otomatis (EN/中文/日本語)"),
         summary,
       ),
-      el("p", { class: "help mb-4", text: "Kategori, skala, dan tahun ditebak otomatis — periksa sebelum menyimpan. Baris luaran yang bukan publikasi (mis. jumlah artikel, prototipe) tidak dicentang. Judul yang sama tidak diduplikasi: bila sudah ada di Kegiatan, cukup ditautkan ke portofolio." }),
+      el("p", { class: "help mb-4", text: "Kategori ditebak otomatis: hibah/skema riset → Riset & Publikasi; pekerjaan untuk instansi/industri → Proyek; pelatihan, diseminasi, tenaga ahli, sosialisasi → Pengabdian. Periksa kategori, skala, dan tahun sebelum menyimpan. Baris luaran yang bukan publikasi (mis. jumlah artikel, prototipe) tidak dicentang. Judul yang sama tidak diduplikasi: bila sudah ada di Kegiatan, cukup ditautkan ke portofolio." }),
       el("div", { class: "card overflow-hidden" },
         el("div", { class: "overflow-x-auto max-h-[65vh]" },
           el("table", { class: "list" },
