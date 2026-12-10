@@ -1129,3 +1129,24 @@ body.modal-open .hl-bar {
     transform: none;
   }
 }
+
+/* Pelatihan (dalam pengembangan) */
+.training-card {
+  background: repeating-linear-gradient(135deg, #fff, #fff 14px, #fbfcfd 14px, #fbfcfd 28px);
+  border: 1px dashed #cbd5e1;
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+.training-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  padding: 2px 9px;
+  border-radius: 999px;
+}

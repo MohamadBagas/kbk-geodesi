@@ -510,6 +510,7 @@
     ["highlights", "Highlight", "fa-star"],
     ["portfolios", "Portofolio", "fa-briefcase"],
     ["pfsync", "Sinkron dari portofolio", "fa-rotate"],
+    ["stats", "Statistik pengunjung", "fa-chart-simple"],
     ["people", "Dosen & struktur", "fa-users"],
     ["labs", "Laboratorium", "fa-flask"],
     ["facilities", "Fasilitas", "fa-toolbox"],
@@ -549,6 +550,7 @@
       else if (v === "highlights") await renderHighlights(main);
       else if (v === "translate") await renderBatchTranslate(main);
       else if (v === "pfsync") await renderPortfolioSync(main);
+      else if (v === "stats") await renderStats(main);
       else if (v === "import") renderImport(main);
       else if (v === "audit") await renderAudit(main);
       else if (v === "admins" && S.isOwner) await renderAdmins(main);
@@ -1728,6 +1730,204 @@
       log,
     );
     build();
+  }
+
+  // -------------------------------------------------------------------
+  // Statistik pengunjung (anonim, angka gabungan per hari — lihat migrasi 20261210…)
+  // -------------------------------------------------------------------
+  const PAGE_LABEL = {
+    home: "Beranda", project: "Proyek", research: "Riset & Publikasi", pengabdian: "Pengabdian",
+    portofolio: "Portofolio", profile: "Profil & Mitra", fasilitas: "Fasilitas",
+  };
+  const DEVICE_LABEL = { desktop: "Komputer", mobile: "Ponsel", tablet: "Tablet" };
+  const PUBLIC_METRICS = [
+    ["visits_total", "Total kunjungan"],
+    ["visits_30d", "Kunjungan 30 hari terakhir"],
+    ["visits_today", "Kunjungan hari ini"],
+    ["views_total", "Total halaman dilihat"],
+    ["views_30d", "Halaman dilihat 30 hari terakhir"],
+  ];
+  const nf = new Intl.NumberFormat("id-ID");
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const svgEl = (tag, attrs = {}) => {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+  const isoDay = (d) => {
+    const z = new Date(d.getTime() + 7 * 3600000); // WIB
+    return z.toISOString().slice(0, 10);
+  };
+
+  // Batang per hari: satu seri, tanpa legenda; tooltip saat disorot.
+  function dailyChart(days, values) {
+    const W = 860, H = 220, padL = 40, padB = 26, padT = 12, padR = 8;
+    const max = Math.max(1, ...values);
+    const step = Math.pow(10, Math.floor(Math.log10(max)));
+    const top = Math.ceil(max / step) * step;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const bw = iw / days.length;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "stat-chart", role: "img", "aria-label": "Kunjungan per hari" });
+    for (const f of [0, 0.5, 1]) {
+      const y = padT + ih - ih * f;
+      svg.append(svgEl("line", { x1: padL, x2: W - padR, y1: y, y2: y, class: "grid" }));
+      const t = svgEl("text", { x: padL - 6, y: y + 4, "text-anchor": "end", class: "axis" });
+      t.textContent = nf.format(Math.round(top * f));
+      svg.append(t);
+    }
+    const tip = el("div", { class: "stat-tip", hidden: true });
+    const labelEvery = Math.ceil(days.length / 8);
+    days.forEach((d, i) => {
+      const v = values[i];
+      const h = (v / top) * ih;
+      const x = padL + i * bw;
+      const w = Math.max(1, bw - 2);
+      if (v > 0) {
+        const r = Math.min(4, w / 2, h);
+        // ujung atas membulat 4px, menempel di garis dasar
+        const y0 = padT + ih, y1 = y0 - h;
+        svg.append(svgEl("path", {
+          class: "bar",
+          d: `M${x + 1},${y0}V${y1 + r}Q${x + 1},${y1} ${x + 1 + r},${y1}H${x + 1 + w - r}Q${x + 1 + w},${y1} ${x + 1 + w},${y1 + r}V${y0}Z`,
+        }));
+      }
+      const hit = svgEl("rect", { x, y: padT, width: bw, height: ih, class: "hit" });
+      const dd = new Date(`${d}T00:00:00`);
+      const label = dd.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      hit.addEventListener("mouseenter", () => {
+        tip.textContent = "";
+        tip.append(el("div", { class: "font-semibold", text: label }), el("div", { text: `${nf.format(v)} kunjungan` }));
+        tip.hidden = false;
+        tip.style.left = `${((x + bw / 2) / W) * 100}%`;
+      });
+      hit.addEventListener("mouseleave", () => (tip.hidden = true));
+      svg.append(hit);
+      const last = days.length - 1;
+      if ((i % labelEvery === 0 && last - i >= labelEvery / 2) || i === last) {
+        const t = svgEl("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle", class: "axis" });
+        t.textContent = dd.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+        svg.append(t);
+      }
+    });
+    svg.append(svgEl("line", { x1: padL, x2: W - padR, y1: padT + ih, y2: padT + ih, class: "base" }));
+    return el("div", { class: "relative" }, svg, tip);
+  }
+
+  // Daftar peringkat dengan batang proporsi
+  function rankList(title, entries, labelOf) {
+    const total = entries.reduce((a, e) => a + e[1], 0);
+    const top = entries.slice(0, 10);
+    const max = Math.max(1, ...top.map((e) => e[1]));
+    return el("div", { class: "card p-5" },
+      el("h3", { class: "text-sm font-bold text-slate-900 mb-3", text: title }),
+      top.length
+        ? el("ul", { class: "space-y-2" }, top.map(([k, v]) =>
+            el("li", { class: "text-sm" },
+              el("div", { class: "flex justify-between gap-3" },
+                el("span", { class: "text-slate-700 truncate", text: labelOf(k) }),
+                el("span", { class: "tabular text-slate-900 font-semibold whitespace-nowrap", text: `${nf.format(v)}${total ? ` · ${Math.round((v / total) * 100)}%` : ""}` }),
+              ),
+              el("div", { class: "rank-track" }, el("div", { class: "rank-bar", style: `width:${Math.max(2, (v / max) * 100)}%` })),
+            )))
+        : el("p", { class: "text-sm text-slate-400", text: "Belum ada data." }),
+    );
+  }
+
+  async function renderStats(main) {
+    const range = S.statRange || 30;
+    const today = new Date();
+    const fromDay = isoDay(new Date(today.getTime() - (range - 1) * 86400000));
+    const [{ data: rows, error }, { data: cfgRow }, { data: pub }] = await Promise.all([
+      sb.from("stats_daily").select("day,kind,key,count").gte("day", fromDay).limit(20000),
+      sb.from("app_settings").select("value,updated_at,updated_by").eq("key", "stats_public").maybeSingle(),
+      sb.rpc("public_stats"),
+    ]);
+    if (error) {
+      if (/stats_daily|does not exist|schema cache/i.test(error.message || "")) {
+        main.append(heading("Statistik pengunjung", ""), el("div", { class: "notice-amber" }, icon("fa-circle-info"),
+          el("span", { text: "Tabel statistik belum ada. Jalankan migrasi supabase/migrations/20261210000000_site_stats.sql di SQL Editor Supabase, lalu buka halaman ini lagi." })));
+        return;
+      }
+      throw error;
+    }
+    const days = [];
+    for (let i = range - 1; i >= 0; i--) days.push(isoDay(new Date(today.getTime() - i * 86400000)));
+    const sum = (kind) => {
+      const m = new Map();
+      for (const r of rows) if (r.kind === kind) m.set(r.key, (m.get(r.key) || 0) + r.count);
+      return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    };
+    const perDay = new Map();
+    for (const r of rows) if (r.kind === "visit") perDay.set(r.day, (perDay.get(r.day) || 0) + r.count);
+    const visits = days.map((d) => perDay.get(d) || 0);
+    const totalVisits = visits.reduce((a, b) => a + b, 0);
+    const totalViews = rows.filter((r) => r.kind === "view").reduce((a, r) => a + r.count, 0);
+    const lastDay = visits[visits.length - 1];
+
+    const rangeSel = el("select", { class: "inp w-auto", "aria-label": "Rentang waktu" },
+      [[7, "7 hari terakhir"], [30, "30 hari terakhir"], [90, "90 hari terakhir"], [365, "1 tahun terakhir"]].map(([v, l]) => el("option", { value: v, text: l })));
+    rangeSel.value = String(range);
+    rangeSel.addEventListener("change", () => { S.statRange = Number(rangeSel.value); go("stats"); });
+
+    const tile = (label, value, sub) => el("div", { class: "card p-5" },
+      el("div", { class: "text-xs font-semibold uppercase tracking-wider text-slate-500", text: label }),
+      el("div", { class: "text-3xl font-bold text-slate-900 mt-1 tabular", text: value }),
+      sub ? el("div", { class: "text-xs text-slate-500 mt-1", text: sub }) : null);
+
+    // Pengaturan statistik publik
+    const cfg = cfgRow?.value || { enabled: false, show: [] };
+    const enabledChk = el("input", { type: "checkbox", id: "stat-pub-on", checked: !!cfg.enabled });
+    const metricChks = PUBLIC_METRICS.map(([k, l]) => {
+      const c = el("input", { type: "checkbox", value: k, checked: (cfg.show || []).includes(k) });
+      return { k, c, row: el("label", { class: "flex items-center gap-2 text-sm text-slate-700" }, c, l) };
+    });
+    const previewBox = el("div", { class: "text-sm text-slate-600" });
+    const drawPreview = (p) => {
+      clear(previewBox);
+      if (!p || !p.enabled) return previewBox.append(el("span", { class: "text-slate-400", text: "Tidak ditampilkan di website." }));
+      const parts = PUBLIC_METRICS.filter(([k]) => p[k] != null).map(([k, l]) => `${nf.format(p[k])} ${l.toLowerCase()}`);
+      previewBox.append(el("span", { text: parts.length ? `Tampil di footer website: ${parts.join(" · ")}` : "Belum ada angka yang dipilih." }));
+    };
+    drawPreview(pub);
+    const saveCfg = el("button", { class: "btn btn-primary btn-sm", type: "button" }, icon("fa-floppy-disk"), "Simpan pengaturan");
+    saveCfg.addEventListener("click", async () => {
+      const value = { enabled: enabledChk.checked, show: metricChks.filter((m) => m.c.checked).map((m) => m.k) };
+      const { error: e } = await sb.from("app_settings").upsert({ key: "stats_public", value });
+      if (e) return fail(e, "Menyimpan");
+      const { data: p2 } = await sb.rpc("public_stats");
+      drawPreview(p2);
+      toast("Pengaturan statistik publik tersimpan.");
+    });
+
+    main.append(
+      heading("Statistik pengunjung",
+        "Dihitung tanpa cookie dan tanpa menyimpan alamat IP: satu kunjungan = satu sesi tab browser. Pengunjung yang mengaktifkan Do Not Track tidak dihitung. Tanggal mengikuti WIB.",
+        rangeSel),
+      el("div", { class: "grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4" },
+        tile("Kunjungan", nf.format(totalVisits), `${range} hari terakhir`),
+        tile("Halaman dilihat", nf.format(totalViews), totalVisits ? `${(totalViews / totalVisits).toLocaleString("id-ID", { maximumFractionDigits: 1 })} halaman per kunjungan` : ""),
+        tile("Rata-rata per hari", (totalVisits / range).toLocaleString("id-ID", { maximumFractionDigits: 1 }), "kunjungan"),
+        tile("Hari ini", nf.format(lastDay), "kunjungan sejak 00.00 WIB"),
+      ),
+      el("div", { class: "card p-5 mb-4" },
+        el("h3", { class: "text-sm font-bold text-slate-900", text: `Kunjungan per hari — ${range} hari terakhir` }),
+        totalVisits ? dailyChart(days, visits) : el("p", { class: "text-sm text-slate-400 py-10 text-center", text: "Belum ada kunjungan tercatat pada rentang ini. Data mulai terkumpul setelah migrasi dijalankan dan website diperbarui." }),
+      ),
+      el("div", { class: "grid md:grid-cols-2 xl:grid-cols-4 gap-4 mb-6" },
+        rankList("Halaman paling sering dibuka", sum("page"), (k) => PAGE_LABEL[k] || k),
+        rankList("Bahasa", sum("lang"), (k) => LANG_NAME[k] || k),
+        rankList("Perangkat", sum("device"), (k) => DEVICE_LABEL[k] || k),
+        rankList("Sumber kunjungan", sum("ref"), (k) => (k === "langsung" ? "Langsung / bookmark" : k)),
+      ),
+      el("div", { class: "card p-5" },
+        el("h3", { class: "text-sm font-bold text-slate-900", text: "Tampilkan di website (footer)" }),
+        el("p", { class: "help mt-1 mb-4", text: "Publik hanya bisa melihat angka total yang Anda pilih di sini. Rincian halaman, bahasa, perangkat, dan sumber hanya terlihat oleh admin." }),
+        el("label", { class: "flex items-center gap-2 text-sm font-semibold text-slate-800 mb-3", for: "stat-pub-on" }, enabledChk, "Tampilkan statistik di website"),
+        el("div", { class: "grid sm:grid-cols-2 gap-2 mb-4 pl-6" }, metricChks.map((m) => m.row)),
+        el("div", { class: "flex flex-wrap items-center justify-between gap-3" }, previewBox, saveCfg),
+        cfgRow?.updated_by ? el("p", { class: "text-xs text-slate-400 mt-3", text: `Terakhir diubah ${fmtDate(cfgRow.updated_at)} oleh ${cfgRow.updated_by}` }) : null,
+      ),
+    );
   }
 
   // -------------------------------------------------------------------

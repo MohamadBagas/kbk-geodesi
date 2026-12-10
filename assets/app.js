@@ -1020,6 +1020,12 @@ const I18N = {
     partnersTitle: "Mitra kolaborasi",
     seeMap: "Selengkapnya",
     facilityOpen: "Lihat foto & penjelasan",
+    training: {
+      title: "Pelatihan",
+      badge: "Dalam pengembangan",
+      desc: "Program pelatihan KBK Geodesi untuk mahasiswa, instansi, dan industri sedang kami siapkan. Jadwal, topik, dan cara pendaftaran akan diumumkan di halaman ini.",
+      note: "Segera hadir",
+    },
     photoCount: (n) => `${n} foto`,
     pcTotal: (n) => `${n} unit PC di tiga laboratorium`,
     pcBook: "Pinjam PC",
@@ -1079,6 +1085,12 @@ const I18N = {
     partnersTitle: "Collaboration partners",
     seeMap: "Read more",
     facilityOpen: "View photos & details",
+    training: {
+      title: "Training",
+      badge: "In development",
+      desc: "KBK Geodesi training programmes for students, agencies, and industry are being prepared. Schedules, topics, and registration details will be announced on this page.",
+      note: "Coming soon",
+    },
     photoCount: (n) => `${n} photo${n === 1 ? "" : "s"}`,
     pcTotal: (n) => `${n} PCs across three laboratories`,
     pcBook: "Book a PC",
@@ -1134,6 +1146,12 @@ const I18N_ZH = {
   partnersTitle: "合作伙伴",
   seeMap: "查看更多",
   facilityOpen: "查看照片与说明",
+  training: {
+    title: "培训",
+    badge: "筹备中",
+    desc: "KBK Geodesi 面向学生、政府机构与业界的培训项目正在筹备中。课程安排、主题与报名方式将在本页公布。",
+    note: "敬请期待",
+  },
   photoCount: (n) => `${n} 张照片`,
   pcTotal: (n) => `三个实验室共 ${n} 台电脑`,
   pcBook: "预约电脑",
@@ -1185,6 +1203,12 @@ const I18N_JA = {
   partnersTitle: "連携パートナー",
   seeMap: "もっと見る",
   facilityOpen: "写真と説明を見る",
+  training: {
+    title: "研修",
+    badge: "準備中",
+    desc: "学生・行政機関・企業向けの KBK Geodesi 研修プログラムを準備中です。日程、テーマ、申込方法はこのページでお知らせします。",
+    note: "近日公開",
+  },
   photoCount: (n) => `写真 ${n} 枚`,
   pcTotal: (n) => `3つの研究室に計 ${n} 台のPC`,
   pcBook: "PCを予約",
@@ -1222,6 +1246,14 @@ period: "Periode",
 related: "Kegiatan terkait",
 all: "Semua",
     },
+    stats_public: {
+      visits_today: "kunjungan hari ini",
+      visits_30d: "kunjungan 30 hari terakhir",
+      visits_total: "total kunjungan",
+      views_30d: "halaman dilihat (30 hari)",
+      views_total: "total halaman dilihat",
+      since: (d) => `sejak ${d}`,
+    },
   },
   en: {
     fromUgm: (km) => `${km} km from Yogyakarta`,
@@ -1243,6 +1275,14 @@ period: "Period",
 related: "Related activities",
 all: "All",
     },
+    stats_public: {
+      visits_today: "visits today",
+      visits_30d: "visits in the last 30 days",
+      visits_total: "total visits",
+      views_30d: "page views (30 days)",
+      views_total: "total page views",
+      since: (d) => `since ${d}`,
+    },
   },
   zh: {
     langName: "中文",
@@ -1263,6 +1303,14 @@ period: "期间",
 related: "相关活动",
 all: "全部",
     },
+    stats_public: {
+      visits_today: "今日访问",
+      visits_30d: "近 30 天访问",
+      visits_total: "总访问量",
+      views_30d: "页面浏览（30 天）",
+      views_total: "总页面浏览",
+      since: (d) => `自 ${d} 起`,
+    },
   },
   ja: {
     langName: "日本語",
@@ -1282,6 +1330,14 @@ count: (n) => `${n} 研究グループ`,
 period: "期間",
 related: "関連する活動",
 all: "すべて",
+    },
+    stats_public: {
+      visits_today: "本日の訪問",
+      visits_30d: "過去30日間の訪問",
+      visits_total: "累計訪問数",
+      views_30d: "ページビュー（30日間）",
+      views_total: "累計ページビュー",
+      since: (d) => `${d}から`,
     },
   },
 };
@@ -1359,6 +1415,7 @@ const state = {
   texts: {},
   portfolios: [],
   pfLead: "",
+  pubStats: null,
   rawActivities: null,
 };
 
@@ -1617,6 +1674,99 @@ async function sbSelect(table, query) {
   });
   if (!res.ok) throw new Error(`${table}: HTTP ${res.status}`);
   return res.json();
+}
+
+async function sbRpc(fn, args = {}) {
+  const key = CONFIG.supabaseAnonKey;
+  const headers = { apikey: key, "Content-Type": "application/json" };
+  if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+  const res = await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(args),
+    cache: "no-store",
+    credentials: "omit",
+    keepalive: true,
+  });
+  if (!res.ok) throw new Error(`${fn}: HTTP ${res.status}`);
+  const t = await res.text();
+  return t ? JSON.parse(t) : null;
+}
+
+// -------------------------------------------------------------------
+// Statistik pengunjung anonim (lihat supabase/migrations/20261210000000_site_stats.sql)
+//   Tanpa cookie dan tanpa ID pengunjung. "Kunjungan" = satu sesi tab (sessionStorage).
+//   Do Not Track / Global Privacy Control dihormati: tidak ada yang dikirim.
+// -------------------------------------------------------------------
+const TRACK_OFF = (() => {
+  try {
+    return navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
+  } catch (_e) {
+    return false;
+  }
+})();
+let lastTracked = "";
+function trackView(page) {
+  if (TRACK_OFF || !hasRemote() || !page || page === lastTracked) return;
+  lastTracked = page;
+  let isNew = false;
+  try {
+    if (!sessionStorage.getItem("kbk-visit")) {
+      sessionStorage.setItem("kbk-visit", "1");
+      isNew = true;
+    }
+  } catch (_e) {}
+  const w = window.innerWidth;
+  const coarse = window.matchMedia?.("(pointer: coarse)").matches;
+  const device = w < 768 ? "mobile" : coarse && w < 1200 ? "tablet" : "desktop";
+  let ref = null;
+  if (isNew && document.referrer) {
+    try {
+      const u = new URL(document.referrer);
+      if (u.host !== location.host) ref = u.hostname;
+    } catch (_e) {}
+  }
+  sbRpc("track_visit", { p_page: page, p_lang: state.lang, p_device: device, p_ref: ref, p_new_visit: isNew }).catch(() => {});
+}
+
+// Angka publik yang dipilih admin, ditampilkan di bagian bawah footer
+async function loadPublicStats() {
+  if (!hasRemote()) return;
+  try {
+    state.pubStats = await sbRpc("public_stats");
+  } catch (_e) {
+    state.pubStats = null;
+  }
+  renderFooterStats();
+}
+function renderFooterStats() {
+  const row = document.querySelector("footer .pt-6");
+  if (!row) return;
+  let box = document.getElementById("footer-stats");
+  const st = state.pubStats;
+  if (!st || !st.enabled) {
+    box?.remove();
+    return;
+  }
+  const L = T().stats_public;
+  const nf = new Intl.NumberFormat({ id: "id-ID", en: "en-US", zh: "zh-CN", ja: "ja-JP" }[state.lang] || "id-ID");
+  const parts = [];
+  for (const k of ["visits_today", "visits_30d", "visits_total", "views_30d", "views_total"])
+    if (st[k] != null) parts.push(`<span class="whitespace-nowrap"><strong class="text-white/90 font-semibold tabular">${nf.format(st[k])}</strong> ${esc(L[k])}</span>`);
+  if (!parts.length) {
+    box?.remove();
+    return;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "footer-stats";
+    box.className = "w-full flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-blue-100/70 order-first pb-3 mb-1 border-b border-white/5";
+    row.prepend(box);
+  }
+  const since = st.since ? new Date(`${st.since}T00:00:00`).toLocaleDateString(nf.resolvedOptions().locale, { month: "long", year: "numeric" }) : "";
+  box.innerHTML = `<i class="fa-solid fa-chart-simple text-[#F2A900]" aria-hidden="true"></i>${parts.join('<span aria-hidden="true" class="opacity-40">·</span>')}${
+    since && st.visits_total != null ? `<span class="opacity-70">(${esc(L.since(since))})</span>` : ""
+  }`;
 }
 
 const flatI18n = (target, base, o) => {
@@ -1880,6 +2030,7 @@ function switchMainTab(tabId, { scroll = true } = {}) {
   renderNav();
   renderBanner();
   closeMobileMenu();
+  trackView(tabId);
   if (tabId === "profile") requestAnimationFrame(initNetworkMap);
   try {
     history.replaceState(null, "", `#${tabId}`);
@@ -3439,6 +3590,38 @@ function renderFacilities() {
                   ).join("")}
               </div>
           </div>`;
+  renderTraining();
+}
+
+// Pelatihan (dalam pengembangan). Teks bisa diganti admin lewat "Teks situs":
+//   training.title, training.desc (kosongkan = memakai teks bawaan).
+function renderTraining() {
+  const ws = document.getElementById("workstation-section");
+  if (!ws) return;
+  let box = document.getElementById("training-section");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "training-section";
+    box.className = "mt-8";
+    ws.after(box);
+  }
+  const L = T().training;
+  box.innerHTML = `
+          <div class="training-card">
+              <div class="flex items-start gap-4">
+                  <span class="w-11 h-11 rounded-xl bg-[#eef3f9] text-[#003366] grid place-items-center shrink-0"><i class="fa-solid fa-chalkboard-user"></i></span>
+                  <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-2.5">
+                          <h3 class="text-base font-bold text-slate-900">${esc(siteText("training.title", L.title))}</h3>
+                          <span class="training-badge"><i class="fa-solid fa-person-digging" aria-hidden="true"></i>${esc(L.badge)}</span>
+                      </div>
+                      <p class="text-sm text-slate-600 leading-relaxed mt-2 max-w-3xl">${esc(siteText("training.desc", L.desc))}</p>
+                  </div>
+                  <span class="hidden sm:inline-flex items-center gap-2 text-xs font-semibold text-slate-400 shrink-0 self-center">
+                      <i class="fa-regular fa-clock" aria-hidden="true"></i>${esc(L.note)}
+                  </span>
+              </div>
+          </div>`;
 }
 
 // ---- Modal fasilitas & galeri ----
@@ -3587,6 +3770,7 @@ function renderAll() {
   renderMarquee();
   renderFacilities();
   renderPortfolio();
+  renderFooterStats();
   if (MAP.ready) drawOverlay();
   if (facilityState.index >= 0) {
     const f = FACILITIES_DATA[facilityState.index],
@@ -3799,4 +3983,5 @@ document.addEventListener("DOMContentLoaded", () => {
     scroll: false,
   });
   loadRemoteData();
+  loadPublicStats();
 });

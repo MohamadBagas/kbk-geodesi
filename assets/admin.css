@@ -61,3 +61,15 @@ table.list tr.row:hover td { background: #f8fafc; }
 .sync-row.dup td { opacity: .55; }
 .sync-row td { vertical-align: top; }
 .sync-row select.inp { min-width: 130px; padding-top: 4px; padding-bottom: 4px; }
+
+/* ---------- Statistik ---------- */
+.stat-chart { width: 100%; height: auto; display: block; margin-top: 12px; }
+.stat-chart .bar { fill: #003366; }
+.stat-chart .hit { fill: transparent; cursor: default; }
+.stat-chart .hit:hover { fill: rgba(0, 51, 102, .06); }
+.stat-chart .grid { stroke: #e2e8f0; stroke-width: 1; }
+.stat-chart .base { stroke: #94a3b8; stroke-width: 1; }
+.stat-chart .axis { fill: #64748b; font-size: 11px; font-variant-numeric: tabular-nums; }
+.stat-tip { position: absolute; top: 4px; transform: translateX(-50%); pointer-events: none; background: #0f172a; color: #fff; font-size: 12px; line-height: 1.4; padding: 6px 9px; border-radius: 8px; white-space: nowrap; box-shadow: 0 6px 18px rgba(15,23,42,.2); }
+.rank-track { height: 6px; background: #f1f5f9; border-radius: 999px; margin-top: 4px; overflow: hidden; }
+.rank-bar { height: 100%; background: #003366; border-radius: 999px; }
