@@ -13,7 +13,12 @@
   const LANGS = ["id", "en", "zh", "ja"];
   const LANG_LABEL = { id: "ID", en: "EN", zh: "中文", ja: "日本語" };
   const LANG_NAME = { id: "Indonesia", en: "Inggris", zh: "Mandarin", ja: "Jepang" };
-  const IDLE_LOGOUT_MIN = 60;
+  const numCfg = (v, def, min, max) => (Number.isFinite(Number(v)) && v !== "" && v !== null ? Math.min(max, Math.max(min, Number(v))) : def);
+  // Batas sesi (bisa diubah di assets/config.js). Batas maksimum juga ditegakkan database
+  // (fungsi public.admin_max_session() di migrasi 20261208…) — nilai terkecil yang berlaku.
+  const IDLE_LOGOUT_MIN = numCfg(CONFIG.adminIdleMinutes, 30, 1, 240);
+  const MAX_SESSION_H = numCfg(CONFIG.adminMaxSessionHours, 8, 1, 24);
+  const IDLE_WARN_SEC = 60;
   const MAX_UPLOAD_MB = 5;
   const app = document.getElementById("app");
 
@@ -56,7 +61,11 @@
     console.error(ctx, e);
     const msg = e?.message || String(e);
     if (/JWT|expired|401/i.test(msg)) toast("Sesi berakhir. Silakan login ulang.", true);
-    else if (/permission|row-level|42501|403/i.test(msg)) toast("Ditolak: akun ini tidak punya izin untuk tindakan tersebut.", true);
+    else if (/permission|row-level|42501|403/i.test(msg)) {
+      toast("Ditolak: akun ini tidak punya izin untuk tindakan tersebut.", true);
+      // Bisa jadi sesinya sudah dicabut/kedaluwarsa di server — cek, lalu keluar bila benar.
+      sb.rpc("admin_status").then(({ data }) => { if (data === "session_expired") logout("server"); }, () => {});
+    }
     else if (/check constraint|23514/i.test(msg)) toast(`Data tidak valid (${ctx}). Periksa URL dan panjang teks.`, true);
     else if (/duplicate|23505/i.test(msg)) toast("Data dengan kunci/slug yang sama sudah ada.", true);
     else toast(`${ctx}: ${msg}`, true);
@@ -86,8 +95,29 @@
     );
     return;
   }
+  // Sesi disimpan di sessionStorage, BUKAN localStorage: sessionStorage dihapus browser saat
+  // tab/jendela admin ditutup, sehingga menutup tab = keluar. Membuka admin lagi wajib login ulang.
+  // Muat ulang (F5) di tab yang sama tetap mempertahankan sesi.
+  const SS_KEYS = { last: "kbk-admin-last-activity", loginAt: "kbk-admin-login-at", reason: "kbk-admin-logout-reason" };
+  const ss = {
+    get: (k) => { try { return sessionStorage.getItem(k); } catch (_e) { return null; } },
+    set: (k, v) => { try { sessionStorage.setItem(k, String(v)); } catch (_e) {} },
+    del: (k) => { try { sessionStorage.removeItem(k); } catch (_e) {} },
+  };
+  // Bersihkan token lama yang dulu tersimpan permanen di localStorage (versi sebelumnya).
+  try {
+    for (const k of Object.keys(localStorage)) if (/^sb-.+-auth-token(-code-verifier)?$/.test(k)) localStorage.removeItem(k);
+  } catch (_e) {}
+
   const sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
-    auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+    auth: {
+      flowType: "pkce",
+      persistSession: true,
+      storage: window.sessionStorage,
+      storageKey: "kbk-admin-auth",
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
   });
 
   const S = { user: null, isAdmin: false, isOwner: false, view: "activities", labs: [] };
@@ -123,6 +153,7 @@
         { name: "authors", label: "Penulis / dosen", type: "textarea", max: 1500, help: "Pisahkan beberapa nama dengan •" },
         { name: "venue", label: "Jurnal / skema / penyelenggara", type: "i18n", max: 400 },
         { name: "link", label: "Tautan referensi (DOI, Scholar, dsb.)", type: "url" },
+        { name: "portfolio_id", label: "Portofolio terkait (opsional)", type: "portfolio", help: "Kegiatan akan tampil di bagian “Kegiatan terkait” pada kartu portofolio tersebut." },
         { name: "image_url", label: "Foto kegiatan", type: "image", help: "Jika kosong, website memakai foto ilustrasi sesuai tema." },
         { name: "abstract", label: "Abstrak", type: "i18n-long", max: 8000 },
         { name: "method", label: "Metode", type: "i18n-long", max: 8000 },
@@ -301,10 +332,18 @@
     S.user = data.session?.user || null;
     S.isAdmin = false;
     S.isOwner = false;
+    S.sessionExpired = false;
     if (S.user) {
-      const [a, o] = await Promise.all([sb.rpc("is_admin"), sb.rpc("is_owner")]);
-      S.isAdmin = a.data === true;
-      S.isOwner = o.data === true;
+      if (!ss.get(SS_KEYS.loginAt)) ss.set(SS_KEYS.loginAt, Date.now());
+      if (!ss.get(SS_KEYS.last)) ss.set(SS_KEYS.last, Date.now());
+      // Sesi lama (mis. tab dipulihkan setelah komputer tidur) langsung diakhiri sebelum data dimuat.
+      const why = sessionLimitReached();
+      if (why) return logout(why);
+      const { data: st } = await sb.rpc("admin_status");
+      S.isAdmin = st === "admin" || st === "owner";
+      S.isOwner = st === "owner";
+      S.sessionExpired = st === "session_expired";
+      if (S.sessionExpired) return logout("server");
     }
     renderUserBox();
     route();
@@ -316,11 +355,15 @@
     box.append(
       el("span", { class: "hidden sm:inline text-blue-100/90", text: S.user.email }),
       S.isOwner ? el("span", { class: "badge badge-amber", text: "owner" }) : S.isAdmin ? el("span", { class: "badge", text: "editor" }) : null,
-      el("button", { class: "btn btn-sm", type: "button", onclick: logout }, icon("fa-right-from-bracket"), "Keluar"),
+      S.isAdmin ? sessionChip : null,
+      el("button", { class: "btn btn-sm", type: "button", onclick: () => logout() }, icon("fa-right-from-bracket"), "Keluar"),
     );
+    tickSession();
   }
 
   async function login() {
+    ss.del(SS_KEYS.loginAt);
+    ss.del(SS_KEYS.last);
     const redirectTo = location.origin + location.pathname;
     const { error } = await sb.auth.signInWithOAuth({
       provider: "google",
@@ -328,25 +371,119 @@
     });
     if (error) fail(error, "Login");
   }
-  async function logout() {
-    await sb.auth.signOut();
+
+  const LOGOUT_MSG = {
+    idle: () => `Anda keluar otomatis karena tidak ada aktivitas selama ${IDLE_LOGOUT_MIN} menit.`,
+    max: () => `Sesi mencapai batas maksimum ${MAX_SESSION_H} jam. Silakan login ulang.`,
+    server: () => "Sesi Anda sudah berakhir di server. Silakan login ulang.",
+  };
+  let loggingOut = false;
+  async function logout(reason) {
+    if (loggingOut) return;
+    loggingOut = true;
+    hideIdleWarning();
+    // scope "local" = cabut sesi INI di server (token langsung tidak berlaku), sesi di perangkat lain tetap.
+    try {
+      await Promise.race([sb.auth.signOut({ scope: "local" }), new Promise((r) => setTimeout(r, 4000))]);
+    } catch (_e) {}
+    try {
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith("kbk-admin-")) sessionStorage.removeItem(k);
+    } catch (_e) {}
+    if (reason && LOGOUT_MSG[reason]) ss.set(SS_KEYS.reason, LOGOUT_MSG[reason]());
     location.replace(location.pathname);
   }
 
-  // Keluar otomatis bila tidak ada aktivitas
-  let idleT;
-  const resetIdle = () => {
-    clearTimeout(idleT);
-    if (S.user) idleT = setTimeout(() => { toast("Keluar otomatis karena tidak ada aktivitas."); logout(); }, IDLE_LOGOUT_MIN * 60000);
+  // -------------------------------------------------------------------
+  // Batas waktu sesi: keluar otomatis bila tidak ada aktivitas, dan batas maksimum sejak login.
+  // Memakai stempel waktu (bukan setTimeout panjang) agar tetap akurat walau tab di latar
+  // belakang diperlambat browser atau komputer sempat tidur.
+  // -------------------------------------------------------------------
+  const sessionChip = el("span", { class: "session-chip tabular", title: `Keluar otomatis setelah ${IDLE_LOGOUT_MIN} menit tanpa aktivitas` });
+  const lastActivity = () => Number(ss.get(SS_KEYS.last)) || Date.now();
+  const loginAt = () => Number(ss.get(SS_KEYS.loginAt)) || Date.parse(S.user?.last_sign_in_at || "") || Date.now();
+  const idleLeftMs = () => lastActivity() + IDLE_LOGOUT_MIN * 60000 - Date.now();
+  const maxLeftMs = () => loginAt() + MAX_SESSION_H * 3600000 - Date.now();
+  const sessionLimitReached = () => (maxLeftMs() <= 0 ? "max" : idleLeftMs() <= 0 ? "idle" : null);
+  const mmss = (ms) => {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    return s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   };
-  ["click", "keydown", "mousemove", "touchstart"].forEach((ev) => document.addEventListener(ev, resetIdle, { passive: true }));
+
+  let lastWrite = 0;
+  function markActivity(force = false) {
+    if (!S.user || loggingOut) return;
+    if (warnBox && !force) return; // saat peringatan tampil, hanya tombol "Tetap masuk" yang memperpanjang
+    const now = Date.now();
+    if (!force && now - lastWrite < 2000) return;
+    lastWrite = now;
+    ss.set(SS_KEYS.last, now);
+  }
+  ["pointerdown", "keydown", "wheel", "touchstart", "mousemove", "scroll"].forEach((ev) =>
+    document.addEventListener(ev, () => markActivity(), { passive: true, capture: true }),
+  );
+
+  let warnBox = null;
+  let warnText = null;
+  function showIdleWarning(kind) {
+    if (warnBox && warnBox.dataset.kind === kind) return;
+    hideIdleWarning();
+    warnText = el("p", { class: "text-sm text-slate-600 mt-2" });
+    const stay = kind === "idle"
+      ? el("button", { class: "btn btn-primary", type: "button", onclick: () => { markActivity(true); hideIdleWarning(); toast("Sesi diperpanjang."); } }, icon("fa-hand"), "Tetap masuk")
+      : null;
+    warnBox = el("div", { class: "idle-overlay", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "idle-title", dataset: { kind } },
+      el("div", { class: "card idle-dialog p-6" },
+        el("div", { class: "flex items-center gap-3" },
+          el("span", { class: "w-10 h-10 rounded-xl bg-amber-50 text-amber-700 grid place-items-center" }, icon("fa-hourglass-half")),
+          el("h2", { id: "idle-title", class: "text-lg font-bold text-slate-900", text: kind === "idle" ? "Masih di sana?" : "Sesi hampir habis" }),
+        ),
+        warnText,
+        el("div", { class: "flex flex-wrap justify-end gap-2 mt-5" },
+          el("button", { class: "btn", type: "button", onclick: () => logout() }, icon("fa-right-from-bracket"), "Keluar sekarang"),
+          stay,
+        ),
+      ),
+    );
+    document.body.append(warnBox);
+    (stay || warnBox.querySelector("button"))?.focus();
+  }
+  function hideIdleWarning() {
+    warnBox?.remove();
+    warnBox = null;
+    warnText = null;
+  }
+
+  function tickSession() {
+    if (!S.user || loggingOut) return;
+    const why = sessionLimitReached();
+    if (why) return logout(why);
+    const idle = idleLeftMs();
+    const max = maxLeftMs();
+    sessionChip.textContent = "";
+    sessionChip.append(icon("fa-stopwatch"), ` ${mmss(Math.min(idle, max))}`);
+    sessionChip.classList.toggle("warn", Math.min(idle, max) <= 5 * 60000);
+    if (max <= IDLE_WARN_SEC * 1000 && max < idle) {
+      showIdleWarning("max");
+      warnText.textContent = `Sesi mencapai batas maksimum ${MAX_SESSION_H} jam dalam ${mmss(max)}. Simpan pekerjaan Anda; setelah itu Anda perlu login ulang.`;
+    } else if (idle <= IDLE_WARN_SEC * 1000) {
+      showIdleWarning("idle");
+      warnText.textContent = `Tidak ada aktivitas selama hampir ${IDLE_LOGOUT_MIN} menit. Anda akan keluar otomatis dalam ${mmss(idle)}.`;
+    } else if (warnBox) hideIdleWarning();
+  }
+  setInterval(tickSession, 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tickSession(); });
+  window.addEventListener("pageshow", tickSession);
 
   function renderLogin() {
+    const reason = ss.get(SS_KEYS.reason);
+    ss.del(SS_KEYS.reason);
     clear(app).append(
       el("div", { class: "card p-8 max-w-md mx-auto mt-12 text-center" },
+        reason ? el("div", { class: "notice-amber mb-5 text-left", role: "status" }, icon("fa-circle-info"), el("span", { text: reason })) : null,
         el("div", { class: "w-14 h-14 mx-auto rounded-2xl bg-[#eef3f9] text-[#003366] grid place-items-center text-xl" }, icon("fa-lock")),
         el("h1", { class: "text-xl font-bold text-slate-900 mt-4", text: "Masuk ke panel admin" }),
         el("p", { class: "text-sm text-slate-600 mt-2", text: "Gunakan akun Google UGM (@ugm.ac.id) yang sudah didaftarkan sebagai admin." }),
+        el("p", { class: "text-xs text-slate-500 mt-2", text: `Demi keamanan, Anda keluar otomatis saat tab ini ditutup, setelah ${IDLE_LOGOUT_MIN} menit tanpa aktivitas, atau ${MAX_SESSION_H} jam setelah login.` }),
         el("button", { class: "btn btn-primary mt-6 w-full justify-center", type: "button", onclick: login }, icon("fa-brands fa-google"), "Masuk dengan Google"),
         el("p", { class: "text-xs text-slate-400 mt-4", text: "Akun yang tidak terdaftar akan ditolak oleh server." }),
         el("a", { class: "text-xs text-[#003366] underline mt-2 inline-block", href: "../privacy.html", text: "Kebijakan Privasi / Privacy Policy" }),
@@ -360,7 +497,7 @@
         el("div", { class: "w-14 h-14 mx-auto rounded-2xl bg-red-50 text-red-700 grid place-items-center text-xl" }, icon("fa-ban")),
         el("h1", { class: "text-xl font-bold text-slate-900 mt-4", text: "Akses ditolak" }),
         el("p", { class: "text-sm text-slate-600 mt-2", text: `Akun ${S.user.email} tidak terdaftar sebagai admin KBK Geodesi. Hubungi owner admin untuk didaftarkan.` }),
-        el("button", { class: "btn mt-6", type: "button", onclick: logout }, "Keluar"),
+        el("button", { class: "btn mt-6", type: "button", onclick: () => logout() }, "Keluar"),
       ),
     );
   }
@@ -372,6 +509,7 @@
     ["activities", "Kegiatan", "fa-list-check"],
     ["highlights", "Highlight", "fa-star"],
     ["portfolios", "Portofolio", "fa-briefcase"],
+    ["pfsync", "Sinkron dari portofolio", "fa-rotate"],
     ["people", "Dosen & struktur", "fa-users"],
     ["labs", "Laboratorium", "fa-flask"],
     ["facilities", "Fasilitas", "fa-toolbox"],
@@ -410,6 +548,7 @@
       if (ENT[v]) await renderList(main, v);
       else if (v === "highlights") await renderHighlights(main);
       else if (v === "translate") await renderBatchTranslate(main);
+      else if (v === "pfsync") await renderPortfolioSync(main);
       else if (v === "import") renderImport(main);
       else if (v === "audit") await renderAudit(main);
       else if (v === "admins" && S.isOwner) await renderAdmins(main);
@@ -461,8 +600,28 @@
       if (!shown.length) tbody.append(el("tr", {}, el("td", { colspan: ent.cols.length, class: "text-center text-slate-400 py-10", text: "Tidak ada data." })));
     }
 
+    let notice = null;
+    if (key === "portfolios") {
+      const drafts = rows.filter((r) => !r.published);
+      if (drafts.length)
+        notice = el("div", { class: "notice-amber mb-4 items-center flex-wrap" }, icon("fa-eye-slash"),
+          el("span", { class: "flex-1 min-w-[240px]", text: `${drafts.length} dari ${rows.length} portofolio masih berstatus Draf, sehingga belum tampil di website (tab Portofolio). Tinjau isinya — pastikan tidak ada nilai dana, HKI yang belum terdaftar, atau hambatan internal di kolom publik — lalu tayangkan.` }),
+          el("button", { class: "btn btn-sm", type: "button", onclick: async () => {
+            if (!confirm(`Tayangkan ${drafts.length} portofolio berikut?\n\n${drafts.map((d) => `• ${firstText(d.unit).slice(0, 80)} — ${d.lead_name || ""}`).join("\n")}\n\nPastikan kolom publiknya sudah ditinjau.`)) return;
+            let n = 0;
+            for (const d of drafts) {
+              const { data, error } = await sb.from("portfolios").update({ published: true }).eq("id", d.id).eq("updated_at", d.updated_at).select("id");
+              if (!error && data.length) n++;
+            }
+            toast(n === drafts.length ? `${n} portofolio ditayangkan.` : `${n} dari ${drafts.length} ditayangkan; sisanya gagal/diubah admin lain.`, n !== drafts.length);
+            go("portfolios");
+          } }, icon("fa-eye"), "Tayangkan semua draf…"));
+    }
     main.append(
-      heading(ent.title, ent.desc, el("button", { class: "btn btn-primary", type: "button", onclick: () => openForm(key, null) }, icon("fa-plus"), "Tambah")),
+      heading(ent.title, ent.desc,
+        key === "portfolios" ? el("button", { class: "btn", type: "button", onclick: () => { S.syncSlug = ""; go("pfsync"); } }, icon("fa-rotate"), "Sinkron ke Kegiatan") : null,
+        el("button", { class: "btn btn-primary", type: "button", onclick: () => openForm(key, null) }, icon("fa-plus"), "Tambah")),
+      notice,
       el("div", { class: "card overflow-hidden" },
         el("div", { class: "flex flex-wrap items-center gap-3 p-3 border-b border-slate-100" },
           el("div", { class: "relative flex-1 min-w-[200px]" },
@@ -493,6 +652,10 @@
     const pk = ent.pk || "id";
     const isNew = !row;
     if (key === "people") await loadLabs();
+    if (key === "activities") {
+      const { data: pl } = await sb.from("portfolios").select("id,unit,lead_name,sort").order("sort");
+      S.pfList = pl || [];
+    }
     const data = structuredClone(row || {});
     for (const f of ent.fields) if (isNew && f.default !== undefined) data[f.name] = f.default;
     let priv = {};
@@ -560,8 +723,11 @@
           break;
         }
         case "select":
+        case "portfolio":
         case "lab": {
-          const opts = f.type === "lab" ? [["", "— tanpa lab —"], ...S.labs.map((l) => [l.id, firstText(l.name)])] : f.options;
+          const opts = f.type === "lab" ? [["", "— tanpa lab —"], ...S.labs.map((l) => [l.id, firstText(l.name)])]
+            : f.type === "portfolio" ? [["", "— tidak terkait portofolio —"], ...(S.pfList || []).map((p) => [p.id, `${firstText(p.unit).slice(0, 70)} — ${p.lead_name || ""}`])]
+            : f.options;
           input = el("select", { class: "inp", id, disabled: readonly }, opts.map(([val, l]) => el("option", { value: val, text: l })));
           input.value = v ?? "";
           getters[f.name] = () => input.value || null;
@@ -647,10 +813,13 @@
     const overwrite = el("input", { type: "checkbox", id: "ow" });
     const backBtn = el("button", { class: "btn", type: "button", onclick: () => go(key) }, icon("fa-arrow-left"), "Kembali");
     const delBtn = isNew ? null : el("button", { class: "btn btn-danger", type: "button", onclick: remove }, icon("fa-trash"), "Hapus");
+    const syncBtn = key === "portfolios" && !isNew
+      ? el("button", { class: "btn", type: "button", title: "Tambah/perbarui Proyek, Riset & Publikasi, dan Pengabdian dari baris Proyek & Luaran portofolio ini (simpan dulu perubahan Anda)", onclick: () => { S.syncSlug = row.slug; go("pfsync"); } }, icon("fa-rotate"), "Sinkron ke Kegiatan")
+      : null;
 
     main.append(
       heading(isNew ? `Tambah ${ent.title.toLowerCase()}` : `Ubah ${ent.title.toLowerCase()}`,
-        isNew ? "" : `Terakhir diubah ${fmtDate(data.updated_at)}${data.updated_by ? ` oleh ${data.updated_by}` : ""}`, backBtn, delBtn, saveBtn),
+        isNew ? "" : `Terakhir diubah ${fmtDate(data.updated_at)}${data.updated_by ? ` oleh ${data.updated_by}` : ""}`, backBtn, delBtn, syncBtn, saveBtn),
       el("div", { class: "card p-6" },
         hasI18n
           ? el("div", { class: "flex flex-wrap items-center justify-between gap-3 mb-6 pb-5 border-b border-slate-100" },
@@ -677,12 +846,10 @@
       trBtn.disabled = true;
       trBtn.prepend(el("span", { class: "spinner" }));
       try {
-        const { data: res, error } = await sb.functions.invoke("translate", { body: { items, targets, source: src } });
-        if (error) throw error;
-        if (res?.error) throw new Error(res.error);
+        const translations = await translateItems(items, targets, src);
         let n = 0;
         for (const x of i18nInputs) {
-          const t = res.translations?.[x.field]?.[x.lang];
+          const t = translations[x.field]?.[x.lang];
           if (!t || x.lang === src) continue;
           if (x.input.value.trim() && !overwrite.checked) continue;
           x.input.value = t;
@@ -693,7 +860,7 @@
         setLang(lang);
         toast(n ? `${n} isian diterjemahkan. Tinjau lalu simpan.` : "Semua bahasa sudah terisi. Centang “Timpa” untuk menerjemahkan ulang.");
       } catch (e) {
-        fail(e, "Terjemahan");
+        toast(`Terjemahan gagal: ${e.message || e}`, true);
       } finally {
         trBtn.disabled = false;
         trBtn.querySelector(".spinner")?.remove();
@@ -710,6 +877,14 @@
           if (empty) throw new Error(`“${f.label}” wajib diisi.`);
         }
         if (f.type === "url" && !isUrl(out[f.name])) throw new Error(`“${f.label}” harus diawali http:// atau https://`);
+        // Hasil terjemahan diisi lewat skrip sehingga maxlength input tidak berlaku — cek di sini
+        // agar tidak ditolak database dengan pesan yang membingungkan.
+        if (f.type.startsWith("i18n") && f.max && out[f.name])
+          for (const [l, s] of Object.entries(out[f.name]))
+            if (s.length > f.max) {
+              setLang(l);
+              throw new Error(`“${f.label}” (${LANG_NAME[l]}) terlalu panjang: ${s.length}/${f.max} karakter. Persingkat lalu simpan.`);
+            }
       }
       if (out.title && typeof out.title === "object" && !out.title.id && !out.title.en && key === "activities")
         throw new Error("Judul harus diisi setidaknya dalam bahasa Indonesia atau Inggris.");
@@ -873,6 +1048,69 @@
   }
 
   // -------------------------------------------------------------------
+  // Terjemahan: pemanggil bersama untuk form, terjemahan massal, dan sinkron portofolio.
+  //   * Permintaan dipecah (≤ 12.000 karakter / 40 teks) agar tidak melewati batas Edge Function.
+  //   * Gangguan sementara (jaringan, 429, 5xx, batas waktu) diulang otomatis.
+  //   * Pesan error asli dari server ditampilkan (bukan "non-2xx status code").
+  // -------------------------------------------------------------------
+  async function invokeTranslate(body) {
+    const { data, error } = await sb.functions.invoke("translate", { body });
+    if (error) {
+      let msg = error.message || String(error);
+      let status = 0;
+      const ctx = error.context;
+      if (ctx && typeof ctx.status === "number") {
+        status = ctx.status;
+        try {
+          const j = await ctx.clone().json();
+          if (j?.error) msg = j.error;
+        } catch (_e) {
+          if (status === 546 || status === 504) msg = "Waktu proses terjemahan habis di server.";
+          else if (status === 404) msg = "Fungsi “translate” belum di-deploy di Supabase (lihat SETUP.md langkah 3).";
+        }
+      } else if (/Failed to send|fetch/i.test(msg)) {
+        msg = "Tidak bisa menghubungi fungsi terjemahan (jaringan/CORS). Pastikan fungsi “translate” sudah di-deploy dan ALLOWED_ORIGINS berisi alamat website.";
+      }
+      const err = new Error(msg);
+      err.status = status;
+      err.transient = !status || status === 429 || status >= 500;
+      throw err;
+    }
+    if (data?.error) throw new Error(data.error);
+    if (!data?.translations) throw new Error("Jawaban fungsi terjemahan tidak dikenali.");
+    return data.translations;
+  }
+
+  // items: [{ key, text }] → { key: { lang: text } }
+  async function translateItems(items, targets, source) {
+    targets = targets.filter((l) => l !== source);
+    const out = {};
+    if (!items.length || !targets.length) return out;
+    const batches = [];
+    let cur = [], size = 0;
+    for (const it of items) {
+      if (cur.length && (size + it.text.length > 12000 || cur.length >= 40)) { batches.push(cur); cur = []; size = 0; }
+      cur.push(it);
+      size += it.text.length;
+    }
+    if (cur.length) batches.push(cur);
+    for (const b of batches) {
+      let res;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          res = await invokeTranslate({ items: b, targets, source });
+          break;
+        } catch (e) {
+          if (!e.transient || attempt >= 2) throw e;
+          await new Promise((r) => setTimeout(r, (e.status === 429 ? 20000 : 3000) * (attempt + 1)));
+        }
+      }
+      for (const [k, v] of Object.entries(res)) out[k] = { ...(out[k] || {}), ...v };
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------------
   // Highlight
   // -------------------------------------------------------------------
   async function renderHighlights(main) {
@@ -963,6 +1201,45 @@
     site_texts: ["value"],
   };
 
+  // Isi bahasa yang kosong pada satu baris lalu simpan. Teks yang sudah ada tidak ditimpa.
+  // Mengembalikan null bila tidak ada yang perlu diterjemahkan.
+  async function fillTranslations(table, r) {
+    const pk = ENT[table].pk || "id";
+    const maxOf = (f) => (ENT[table].fields.find((x) => x.name === f) || {}).max || 20000;
+    const bySource = { id: { items: [], targets: new Set() }, en: { items: [], targets: new Set() } };
+    for (const f of I18N_FIELDS[table]) {
+      const o = r[f] || {};
+      const src = o.id ? "id" : o.en ? "en" : null;
+      if (!src) continue;
+      const missing = LANGS.filter((l) => !o[l] && l !== src);
+      if (!missing.length) continue;
+      bySource[src].items.push({ key: f, text: o[src] });
+      missing.forEach((l) => bySource[src].targets.add(l));
+    }
+    if (!bySource.id.items.length && !bySource.en.items.length) return null;
+    const tr = {};
+    for (const [src, g] of Object.entries(bySource))
+      if (g.items.length) Object.assign(tr, await translateItems(g.items, [...g.targets], src));
+    const patch = { tr_status: { ...(r.tr_status || {}) } };
+    const skipped = [];
+    for (const [f, langs] of Object.entries(tr)) {
+      const o = { ...(r[f] || {}) };
+      for (const [l, txt] of Object.entries(langs)) {
+        if (o[l] || !txt) continue;
+        if (txt.length > maxOf(f)) { skipped.push(`${f}/${l}`); continue; }
+        o[l] = txt;
+        patch.tr_status[l] = "auto";
+      }
+      patch[f] = o;
+    }
+    let q = sb.from(table).update(patch).eq(pk, r[pk]);
+    if (r.updated_at) q = q.eq("updated_at", r.updated_at);
+    const { data, error } = await q.select(pk);
+    if (error) throw error;
+    if (!data.length) throw new Error("data baru saja diubah admin lain — jalankan ulang");
+    return { skipped };
+  }
+
   async function renderBatchTranslate(main) {
     const log = el("ol", { class: "text-sm text-slate-600 space-y-1 mt-4 max-h-[50vh] overflow-y-auto" });
     const tableSel = el("select", { class: "inp w-auto" }, Object.keys(I18N_FIELDS).map((t) => el("option", { value: t, text: ENT[t].title })));
@@ -987,34 +1264,12 @@
       clear(log);
       let ok = 0;
       for (const r of rows) {
-        const items = [];
-        const targets = new Set();
-        let source = "id";
-        for (const f of I18N_FIELDS[t]) {
-          const o = r[f] || {};
-          const src = o.id ? "id" : o.en ? "en" : null;
-          if (!src) continue;
-          source = src;
-          const missing = LANGS.filter((l) => !o[l]);
-          if (!missing.length) continue;
-          missing.forEach((l) => targets.add(l));
-          items.push({ key: f, text: o[src] });
-        }
-        if (!items.length) continue;
         const label = firstText(r.title || r.unit || r.name || r.value || r.focus).slice(0, 70) || r[pkOf(t)];
         try {
-          const { data: res, error } = await sb.functions.invoke("translate", { body: { items, targets: [...targets].filter((l) => l !== source), source } });
-          if (error || res?.error) throw error || new Error(res.error);
-          const patch = { tr_status: { ...(r.tr_status || {}) } };
-          for (const it of items) {
-            const o = { ...(r[it.key] || {}) };
-            for (const [l, s] of Object.entries(res.translations[it.key] || {})) if (!o[l] && s) { o[l] = s; patch.tr_status[l] = "auto"; }
-            patch[it.key] = o;
-          }
-          const { error: e2 } = await sb.from(t).update(patch).eq(pkOf(t), r[pkOf(t)]);
-          if (e2) throw e2;
+          const res = await fillTranslations(t, r);
+          if (!res) continue;
           ok++;
-          log.append(el("li", { text: `✓ ${label}` }));
+          log.append(el("li", { text: `✓ ${label}${res.skipped.length ? ` (dilewati, terlalu panjang: ${res.skipped.join(", ")})` : ""}` }));
         } catch (e) {
           log.append(el("li", { class: "text-red-700", text: `✗ ${label}: ${e.message || e}` }));
         }
@@ -1145,6 +1400,310 @@
   }
 
   // -------------------------------------------------------------------
+  // Sinkron kegiatan dari portofolio
+  //   Membaca kolom publik "Proyek" dan "Luaran" setiap portofolio (satu baris = satu kandidat),
+  //   lalu menambah / memperbarui / menautkan kegiatan (Proyek, Riset & Publikasi, Pengabdian).
+  //   Kolom INTERNAL portofolio tidak pernah dibaca di sini.
+  // -------------------------------------------------------------------
+  const hash36 = (s) => {
+    let h = 0x811c9dc5;
+    for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  };
+  const normTitle = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const PF_INTL = /\b(international|internasional|global|jepang|japan|qatar|australia|asean|fao|gef|dfat|kakenhi|mext|aus4asean|unesco|nagoya|ncku|taiwan|georgetown|mediterania|arctic|bbnj|scarborough|vietnam|thailand|kamboja|china|tonkin|wcu|kemitraan internasional)\b/i;
+  const PF_PUBVENUE = /\b(journal|jurnal|conference|conf\.?|proceedings|prosiding|geosciences|land|ijmcl|apjolp|f1000research|iop|aip|ieee|mdpi|elsevier|springer|scopus|q[1-4]|bab buku|book chapter|engineering headway|environmental challenges|communications in science|icares)\b/i;
+  const PF_PENGABDIAN = /\b(pengabdian|pkm|masyarakat|sosialisasi|pelatihan|penyuluhan|pendampingan|community|video visualisasi|edukasi)\b/i;
+  const PF_SKIP = /^(sumber|source|rekam jejak|track record)\s*:/i;
+
+  function parsePortfolioLine(raw, from, pf) {
+    let line = raw.replace(/\s+/g, " ").trim().replace(/[.;]\s*$/, "");
+    if (!line || PF_SKIP.test(line)) return null;
+    const urls = line.match(/https?:\/\/[^\s)]+/g) || [];
+    const link = (urls.find((u) => !/scholar\.google|sinta\.|orcid\.org/i.test(u)) || "").replace(/[.,;]+$/, "");
+    line = line.replace(/\s*https?:\/\/[^\s)]+/g, "").replace(/[.,;:\s]+$/, "").trim();
+    const years = (raw.match(/\b(19[5-9]\d|20\d\d)\b/g) || []).map(Number);
+    let year = null, yearLabel = null, venue = "", title = line, extra = "";
+
+    // "2025 — Penyandang dana: uraian"  atau  "2026–2027 — …"
+    let m = title.match(/^((?:19|20)\d\d(?:\s*[–-]\s*(?:19|20)\d\d)?)\s*[—–-]\s+(.+)$/);
+    if (m) {
+      yearLabel = m[1].replace(/\s*[–-]\s*/, "–");
+      title = m[2];
+      const c = title.match(/^([^:]{3,90}):\s+(.+)$/);
+      if (c) { venue = c[1]; title = c[2]; }
+    }
+    // "Judul (2026), sisa…" / "Judul (RKI 2024). sisa" / "Judul (IJMCL, 2025)"
+    m = title.match(/^(.*?)\s*\(([^()]*\b(?:19|20)\d\d[^()]*)\)\s*[,.;:]?\s*(.*)$/);
+    if (m && m[1].length > 8) {
+      title = m[1];
+      const inside = m[2];
+      const rest = m[3];
+      yearLabel ||= (inside.match(/(?:19|20)\d\d(?:\s*[–-]\s*(?:19|20)\d\d)?(?:\s*,\s*(?:19|20)\d\d)*/) || [""])[0].replace(/\s*[–-]\s*/, "–");
+      const v = inside.replace(/(?:19|20)\d\d(?:\s*[–-]\s*(?:19|20)\d\d)?/g, "").replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, "");
+      if (v) venue = venue ? `${venue} • ${v}` : v;
+      if (rest) {
+        const r = rest.replace(/^[—–-]\s*/, "");
+        if (r.length <= 160 && !/[.:]\s/.test(r)) venue = venue ? `${venue} • ${r}` : r;
+        else extra = r;
+      }
+    }
+    // "Judul — Penerbit/Jurnal"  atau  "Mitra — Judul"
+    const dash = title.split(/\s+—\s+/);
+    if (dash.length >= 2) {
+      const left = dash[0], right = dash.slice(1).join(" — ");
+      const funderFirst = from === "projects" && left.length <= 60 && right.length > left.length;
+      if (funderFirst) { venue = venue ? `${left} • ${venue}` : left; title = right; }
+      else { title = left; venue = venue ? `${right} • ${venue}` : right; }
+    }
+    // Tahun di akhir venue: "Engineering Headway 27:610-627 (2025)" sudah tertangani; buang sisa tanda kurung kosong
+    venue = venue.replace(/\(\s*\)/g, "").replace(/\s{2,}/g, " ").trim();
+    title = title.replace(/^[\s—–-]+|[\s—–-]+$/g, "").trim();
+    if (title.length < 8) return null;
+    title = title.charAt(0).toUpperCase() + title.slice(1);
+
+    if (yearLabel) {
+      const ys = yearLabel.match(/(?:19|20)\d\d/g).map(Number);
+      year = Math.max(...ys);
+    } else if (years.length) {
+      year = Math.max(...years);
+      yearLabel = String(year);
+    }
+
+    const all = `${raw} ${pf.unitText}`;
+    let category, strong;
+    if (from === "outputs") {
+      category = "research";
+      strong = !!link || PF_PUBVENUE.test(venue) || /\((?:[^()]*,\s*)?(?:19|20)\d\d\)/.test(raw);
+      if (/^\d+\s|^(satu|dua|tiga|empat|lima)\s+(publikasi|artikel)|^(skripsi|prototipe|purwarupa|algoritma|model inversi|naskah|visualisasi|produk|diseminasi)/i.test(raw)) strong = false;
+    } else {
+      category = PF_PENGABDIAN.test(raw) ? "pengabdian" : "project";
+      strong = true;
+    }
+    const scope = PF_INTL.test(all) || (category === "research" && !/nasional|national|sinta/i.test(venue) && (link.includes("doi.org") || PF_PUBVENUE.test(venue)))
+      ? "internasional" : "nasional";
+    // Bahasa judul; bila tidak ada kata penanda, publikasi dianggap Inggris dan proyek Indonesia.
+    const nEn = (title.match(ENG) || []).length, nId = (title.match(IND) || []).length;
+    const lang = nEn === nId && nEn === 0 ? (category === "research" ? "en" : "id") : langOf(title);
+    return {
+      checked: strong,
+      category, scope, year, year_label: yearLabel || pf.period || null,
+      title: title.slice(0, 600), titleLang: lang,
+      venue: venue.slice(0, 400), link: isUrl(link) ? link : "",
+      abstract: extra.slice(0, 8000),
+      authors: (pf.lead_name || "").slice(0, 1500),
+      source_key: `pf:${pf.slug}:${slugify(title).slice(0, 50)}-${hash36(normTitle(title))}`,
+      raw,
+    };
+  }
+
+  async function renderPortfolioSync(main) {
+    const [{ data: pfs, error: e1 }, { data: acts, error: e2 }] = await Promise.all([
+      sb.from("portfolios").select("id,slug,unit,lead_name,period,projects,outputs,published,sort").order("sort"),
+      sb.from("activities").select("id,category,scope,year,year_label,title,venue,link,authors,abstract,source_key,portfolio_id,published,tr_status,updated_at").limit(5000),
+    ]);
+    if (e1) throw e1;
+    if (e2) throw e2;
+    const bySrc = new Map(acts.filter((a) => a.source_key).map((a) => [a.source_key, a]));
+    // Pencocokan judul: persis, atau sangat mirip (judul disingkat "…", ejaan GNSS vs kepanjangannya, dsb.)
+    const words = (t) => new Set(normTitle(t).split(" ").filter((w) => w.length > 2));
+    const actWords = acts.flatMap((a) => LANGS.filter((l) => a.title?.[l]).map((l) => ({ a, n: normTitle(a.title[l]), w: words(a.title[l]) })));
+    function findSame(title, slug) {
+      const n = normTitle(title);
+      const w = words(title);
+      let best = null, bestScore = 0;
+      for (const x of actWords) {
+        if (x.a.source_key?.startsWith(`pf:${slug}:`)) continue; // baris lain dari portofolio yang sama
+        if (x.n === n) return x.a;
+        let inter = 0;
+        for (const t of w) if (x.w.has(t)) inter++;
+        const dice = (2 * inter) / (w.size + x.w.size || 1);
+        const contain = inter / (Math.min(w.size, x.w.size) || 1);
+        const score = Math.max(dice, inter >= 6 ? contain - 0.05 : 0);
+        if (score > bestScore) { bestScore = score; best = x.a; }
+      }
+      return bestScore >= 0.8 ? best : null;
+    }
+
+    const pfSel = el("select", { class: "inp w-auto", "aria-label": "Portofolio" },
+      el("option", { value: "", text: `Semua portofolio (${pfs.length})` }),
+      pfs.map((p) => el("option", { value: p.slug, text: `${firstText(p.unit).slice(0, 70)} — ${p.lead_name || ""}` })));
+    pfSel.value = S.syncSlug || "";
+    const pubChk = el("input", { type: "checkbox", id: "sync-pub", checked: true });
+    const trChk = el("input", { type: "checkbox", id: "sync-tr", checked: true });
+    const tbody = el("tbody");
+    const summary = el("span", { class: "text-sm text-slate-500" });
+    const saveBtn = el("button", { class: "btn btn-primary", type: "button" }, icon("fa-rotate"), "Simpan yang dicentang");
+    const log = el("ol", { class: "text-sm text-slate-600 space-y-1 mt-4 max-h-[40vh] overflow-y-auto" });
+    let rows = [];
+
+    function build() {
+      const want = pfSel.value;
+      rows = [];
+      const seen = new Set();
+      for (const p of pfs) {
+        if (want && p.slug !== want) continue;
+        const pf = { ...p, unitText: firstText(p.unit) };
+        for (const from of ["projects", "outputs"]) {
+          const text = p[from]?.id || p[from]?.en || "";
+          for (const line of text.split("\n")) {
+            const c = parsePortfolioLine(line, from, pf);
+            if (!c || seen.has(c.source_key)) continue;
+            seen.add(c.source_key);
+            c.pf = p;
+            const synced = bySrc.get(c.source_key);
+            const same = synced || findSame(c.title, p.slug);
+            if (synced) {
+              const diff = synced.year !== c.year || (synced.year_label || null) !== (c.year_label || null) || (synced.link || "") !== c.link ||
+                (firstText(synced.venue) || "") !== c.venue || synced.portfolio_id !== p.id || (synced.authors || "") !== c.authors;
+              c.action = diff ? "update" : "none";
+              c.existing = synced;
+              c.checked = diff;
+            } else if (same) {
+              c.action = same.portfolio_id === p.id ? "none" : "link";
+              c.existing = same;
+              c.checked = c.action === "link";
+            } else c.action = "insert";
+            rows.push(c);
+          }
+        }
+        // Kegiatan hasil sinkron sebelumnya yang barisnya sudah tidak ada di portofolio
+        for (const a of acts)
+          if (a.portfolio_id === p.id && a.source_key?.startsWith(`pf:${p.slug}:`) && !seen.has(a.source_key) && a.published)
+            rows.push({ action: "orphan", existing: a, pf: p, checked: false, title: firstText(a.title), category: a.category, scope: a.scope, year: a.year, venue: firstText(a.venue), raw: "" });
+      }
+      draw();
+    }
+
+    const ACTION = {
+      insert: ["Baru", "badge-green"],
+      update: ["Perbarui", "badge-blue"],
+      link: ["Sudah ada → tautkan", "badge-amber"],
+      none: ["Sudah sinkron", ""],
+      orphan: ["Tidak ada lagi di portofolio → jadikan draf", "badge-red"],
+    };
+    function draw() {
+      clear(tbody);
+      for (const c of rows) {
+        const editable = c.action === "insert" || c.action === "update";
+        const chk = el("input", { type: "checkbox", checked: c.checked, disabled: c.action === "none", "aria-label": "Pilih", onchange: (e) => { c.checked = e.target.checked; count(); } });
+        const cat = el("select", { class: "inp", disabled: !editable, "aria-label": "Kategori", onchange: (e) => (c.category = e.target.value) }, CATS.map(([v, l]) => el("option", { value: v, text: l })));
+        cat.value = c.category;
+        const scope = el("select", { class: "inp", disabled: !editable, "aria-label": "Skala", onchange: (e) => (c.scope = e.target.value) }, SCOPES.map(([v, l]) => el("option", { value: v, text: l })));
+        scope.value = c.scope;
+        const yr = el("input", { class: "inp w-24 min-w-[88px]", type: "number", min: 1950, max: 2100, value: c.year ?? "", disabled: !editable, "aria-label": "Tahun", oninput: (e) => { c.year = e.target.value ? Number(e.target.value) : null; if (c.year && !/\d/.test(c.year_label || "")) c.year_label = String(c.year); } });
+        tbody.append(el("tr", { class: `sync-row${c.action === "none" ? " dup" : ""}` },
+          el("td", {}, chk),
+          el("td", {}, el("span", { class: `badge ${ACTION[c.action][1]}`, text: ACTION[c.action][0] })),
+          el("td", { class: "min-w-[280px]" },
+            el("div", { class: "text-sm font-semibold text-slate-900", text: c.title }),
+            c.venue ? el("div", { class: "text-xs text-slate-500 mt-0.5", text: c.venue }) : null,
+            c.link ? el("div", { class: "text-xs text-[#003366] truncate max-w-[420px]", text: c.link }) : null,
+            el("div", { class: "text-[11px] text-slate-400 mt-1", text: `${firstText(c.pf.unit).slice(0, 60)}${c.pf.published ? "" : " (portofolio masih draf)"}` }),
+          ),
+          el("td", {}, cat),
+          el("td", {}, scope),
+          el("td", {}, yr),
+        ));
+      }
+      if (!rows.length) tbody.append(el("tr", {}, el("td", { colspan: 6, class: "text-center text-slate-400 py-10", text: "Tidak ada baris Proyek/Luaran di portofolio ini." })));
+      count();
+    }
+    function count() {
+      const n = rows.filter((c) => c.checked && c.action !== "none").length;
+      const k = (a) => rows.filter((c) => c.action === a).length;
+      summary.textContent = `${k("insert")} baru · ${k("update")} perlu diperbarui · ${k("link")} sudah ada · ${k("none")} sudah sinkron${k("orphan") ? ` · ${k("orphan")} tidak ada lagi` : ""} — ${n} dicentang`;
+      saveBtn.disabled = !n;
+    }
+
+    saveBtn.addEventListener("click", async () => {
+      const todo = rows.filter((c) => c.checked && c.action !== "none");
+      if (!todo.length) return;
+      if (!confirm(`Simpan ${todo.length} perubahan ke daftar Kegiatan?`)) return;
+      saveBtn.disabled = true;
+      clear(log);
+      const toTranslate = [];
+      let ok = 0;
+      for (const c of todo) {
+        const label = c.title.slice(0, 80);
+        try {
+          let saved = null;
+          if (c.action === "insert") {
+            const { data, error } = await sb.from("activities").insert({
+              category: c.category, scope: c.scope, year: c.year, year_label: c.year_label,
+              title: { [c.titleLang]: c.title },
+              venue: c.venue ? { [langOf(c.venue)]: c.venue } : {},
+              abstract: c.abstract ? { [langOf(c.abstract)]: c.abstract } : {},
+              authors: c.authors || null, link: c.link || null,
+              portfolio_id: c.pf.id, source_key: c.source_key, published: pubChk.checked,
+            }).select().single();
+            if (error) throw error;
+            saved = data;
+          } else if (c.action === "update") {
+            const ex = c.existing;
+            const patch = { category: c.category, scope: c.scope, year: c.year, year_label: c.year_label, link: c.link || null, authors: c.authors || null, portfolio_id: c.pf.id };
+            if ((firstText(ex.venue) || "") !== c.venue) patch.venue = c.venue ? { [langOf(c.venue)]: c.venue } : {};
+            const { data, error } = await sb.from("activities").update(patch).eq("id", ex.id).eq("updated_at", ex.updated_at).select();
+            if (error) throw error;
+            if (!data.length) throw new Error("baru saja diubah admin lain — pindai ulang");
+            saved = data[0];
+          } else if (c.action === "link") {
+            const { data, error } = await sb.from("activities").update({ portfolio_id: c.pf.id }).eq("id", c.existing.id).eq("updated_at", c.existing.updated_at).select();
+            if (error) throw error;
+            if (!data.length) throw new Error("baru saja diubah admin lain — pindai ulang");
+            saved = data[0];
+          } else if (c.action === "orphan") {
+            const { error } = await sb.from("activities").update({ published: false }).eq("id", c.existing.id);
+            if (error) throw error;
+          }
+          if (saved) toTranslate.push(saved);
+          ok++;
+          log.append(el("li", { text: `✓ ${ACTION[c.action][0]}: ${label}` }));
+        } catch (e) {
+          log.append(el("li", { class: "text-red-700", text: `✗ ${label}: ${e.message || e}` }));
+        }
+      }
+      if (trChk.checked && toTranslate.length) {
+        log.append(el("li", { class: "text-slate-500", text: `Menerjemahkan ${toTranslate.length} kegiatan…` }));
+        for (const r of toTranslate) {
+          try {
+            await fillTranslations("activities", r);
+          } catch (e) {
+            log.append(el("li", { class: "text-amber-700", text: `⚠ Terjemahan “${firstText(r.title).slice(0, 60)}” gagal: ${e.message || e}. Bisa diulang lewat Terjemahan massal.` }));
+          }
+        }
+      }
+      toast(`${ok} dari ${todo.length} perubahan tersimpan.`, ok < todo.length);
+      S.syncSlug = pfSel.value;
+      renderPortfolioSync(clear(main)).catch((e) => fail(e, "Memuat"));
+    });
+
+    pfSel.addEventListener("change", () => { S.syncSlug = pfSel.value; build(); });
+    main.append(
+      heading("Sinkron dari portofolio",
+        "Membaca kolom Proyek dan Luaran setiap portofolio (satu baris = satu kegiatan), lalu menambah atau memperbarui daftar Proyek, Riset & Publikasi, dan Pengabdian. Kolom INTERNAL tidak dibaca.",
+        saveBtn),
+      el("div", { class: "card p-4 mb-4 flex flex-wrap items-center gap-4" },
+        pfSel,
+        el("label", { class: "flex items-center gap-2 text-sm text-slate-700", for: "sync-pub" }, pubChk, "Tayangkan kegiatan baru"),
+        el("label", { class: "flex items-center gap-2 text-sm text-slate-700", for: "sync-tr" }, trChk, "Terjemahkan otomatis (EN/中文/日本語)"),
+        summary,
+      ),
+      el("p", { class: "help mb-4", text: "Kategori, skala, dan tahun ditebak otomatis — periksa sebelum menyimpan. Baris luaran yang bukan publikasi (mis. jumlah artikel, prototipe) tidak dicentang. Judul yang sama tidak diduplikasi: bila sudah ada di Kegiatan, cukup ditautkan ke portofolio." }),
+      el("div", { class: "card overflow-hidden" },
+        el("div", { class: "overflow-x-auto max-h-[65vh]" },
+          el("table", { class: "list" },
+            el("thead", {}, el("tr", {}, ["", "Aksi", "Judul / venue", "Kategori", "Skala", "Tahun"].map((h) => el("th", { text: h })))),
+            tbody,
+          ),
+        ),
+      ),
+      log,
+    );
+    build();
+  }
+
+  // -------------------------------------------------------------------
   // Log aktivitas
   // -------------------------------------------------------------------
   async function renderAudit(main) {
@@ -1236,8 +1795,18 @@
       route();
     }
   });
+  // Callback onAuthStateChange tidak boleh await panggilan Supabase lain (bisa deadlock),
+  // jadi refreshAuth dijalankan di tick berikutnya. INITIAL_SESSION sudah ditangani refreshAuth() di bawah.
   sb.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_IN" || event === "SIGNED_OUT") refreshAuth();
+    if (event === "SIGNED_IN" && !S.user) {
+      // SIGNED_IN juga dipancarkan saat sesi dipulihkan ketika halaman dimuat ulang — jangan
+      // reset stempel waktu (login() sudah menghapusnya sebelum login baru).
+      if (!ss.get(SS_KEYS.loginAt)) ss.set(SS_KEYS.loginAt, Date.now());
+      if (!ss.get(SS_KEYS.last)) ss.set(SS_KEYS.last, Date.now());
+      setTimeout(refreshAuth, 0);
+    } else if (event === "SIGNED_OUT" && S.user && !loggingOut) {
+      setTimeout(() => location.replace(location.pathname), 0);
+    }
   });
-  refreshAuth().then(resetIdle);
+  refreshAuth();
 })();

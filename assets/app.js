@@ -1219,6 +1219,8 @@ more: "Lihat rincian",
 empty: "Portofolio sedang ditinjau dan akan segera ditayangkan.",
 count: (n) => `${n} grup riset`,
 period: "Periode",
+related: "Kegiatan terkait",
+all: "Semua",
     },
   },
   en: {
@@ -1238,6 +1240,8 @@ more: "Show details",
 empty: "The portfolio is under review and will be published soon.",
 count: (n) => `${n} research groups`,
 period: "Period",
+related: "Related activities",
+all: "All",
     },
   },
   zh: {
@@ -1256,6 +1260,8 @@ more: "查看详情",
 empty: "研究组合正在审核中，即将发布。",
 count: (n) => `${n} 个研究团队`,
 period: "期间",
+related: "相关活动",
+all: "全部",
     },
   },
   ja: {
@@ -1274,6 +1280,8 @@ more: "詳細を表示",
 empty: "ポートフォリオは確認中で、まもなく公開されます。",
 count: (n) => `${n} 研究グループ`,
 period: "期間",
+related: "関連する活動",
+all: "すべて",
     },
   },
 };
@@ -1350,6 +1358,7 @@ const state = {
   syncCount: null,
   texts: {},
   portfolios: [],
+  pfLead: "",
   rawActivities: null,
 };
 
@@ -1637,6 +1646,8 @@ function localizeActivities() {
       image: normalizeImageUrl(r.image_url || ""),
       isHighlight: !!r.is_highlight,
       highlightRank: r.highlight_rank ?? 100,
+      category: r.category,
+      portfolioId: r.portfolio_id || null,
     });
   }
   Object.assign(state.data, next);
@@ -1720,13 +1731,13 @@ async function loadRemoteData() {
   }
   const P = "published=eq.true";
   const jobs = {
-    activities: sbSelect("activities", `select=id,category,scope,year,year_label,title,authors,venue,link,abstract,method,result,image_url,is_highlight,highlight_rank&${P}&order=year.desc`),
+    activities: sbSelect("activities", `select=id,category,scope,year,year_label,title,authors,venue,link,abstract,method,result,image_url,is_highlight,highlight_rank,portfolio_id&${P}&order=year.desc`),
     labs: sbSelect("labs", `select=id,slug,name,area,sort&${P}&order=sort`),
     people: sbSelect("people", `select=lab_id,role,name,focus,photo_url,profile_url,sort&${P}&order=sort`),
     facilities: sbSelect("facilities", `select=slug,icon,title,description,how,uses,photos,sort&${P}&order=sort`),
     partners: sbSelect("partners", `select=slug,grp,name,full_name,url,logo_url,lon,lat,location_label,country,label_pos,sort&${P}&order=sort`),
     texts: sbSelect("site_texts", "select=key,value"),
-    portfolios: sbSelect("portfolios", `select=slug,unit,lead_name,theme,projects,outputs,facilities,partners,outcomes,synergy,period,sort&${P}&order=sort`),
+    portfolios: sbSelect("portfolios", `select=id,slug,unit,lead_name,theme,projects,outputs,facilities,partners,outcomes,synergy,period,sort&${P}&order=sort`),
   };
   const names = Object.keys(jobs);
   const settled = await Promise.allSettled(Object.values(jobs));
@@ -3293,21 +3304,54 @@ function bulletList(text) {
     .join("")}</ul>`;
 }
 
+// Nama penanggung jawab tanpa gelar di belakang koma → kunci filter (gelar berbeda tetap satu orang)
+const leadKey = (n) => String(n || "").split(",")[0].trim();
+
 function renderPortfolio() {
   const panel = document.getElementById("panel-portofolio");
   if (!panel) return;
   const P = T().portfolio;
-  const list = state.portfolios;
-  if (!list.length) {
+  const all = state.portfolios;
+  if (!all.length) {
     panel.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-500">${esc(P.empty)}</div>`;
     return;
   }
+  const leads = [...new Set(all.map((p) => leadKey(p.lead_name)).filter(Boolean))];
+  if (state.pfLead && !leads.includes(state.pfLead)) state.pfLead = "";
+  const list = state.pfLead ? all.filter((p) => leadKey(p.lead_name) === state.pfLead) : all;
+
+  // Kegiatan yang ditautkan ke portofolio (diisi lewat "Sinkron dari portofolio" di admin)
+  const S = T().stats;
+  const catLabel = { project: S.project, research: S.research, pengabdian: S.pengabdian };
+  const related = {};
+  const flat = [];
+  for (const items of Object.values(state.data))
+    for (const it of items) if (it.portfolioId) (related[it.portfolioId] ||= []).push(it);
+  for (const arr of Object.values(related)) arr.sort((a, b) => b.year - a.year);
+  state.view.portfolio = { highlights: [], sorted: flat };
+
   const sec = (label, val) => {
     const s = tx(val);
     return s ? `<div><h4 class="eyebrow mb-2">${esc(label)}</h4>${bulletList(s)}</div>` : "";
   };
+  const relSec = (p) => {
+    const arr = related[p.id] || [];
+    if (!arr.length) return "";
+    return `<div><h4 class="eyebrow mb-2">${esc(P.related)} (${arr.length})</h4><ul class="space-y-1.5">${arr
+      .map((it) => {
+        const k = flat.push(it) - 1;
+        return `<li><button type="button" data-open="portfolio:a:${k}" class="pf-rel">
+                  <span class="pf-rel-meta tabular">${esc(it.yearLabel || it.year)} · ${esc(catLabel[it.category] || "")}</span>
+                  <span class="pf-rel-title">${esc(it.title)}</span></button></li>`;
+      })
+      .join("")}</ul></div>`;
+  };
+  const chip = (val, label) =>
+    `<button type="button" data-pf-lead="${esc(val)}" class="pf-chip${state.pfLead === val ? " on" : ""}" aria-pressed="${state.pfLead === val}">${esc(label)}</button>`;
+
   panel.innerHTML = `
-          <div class="flex items-center justify-end gap-4 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              ${leads.length > 1 ? `<div class="flex flex-wrap gap-2" role="group" aria-label="${esc(P.lead)}">${chip("", P.all)}${leads.map((l) => chip(l, l)).join("")}</div>` : "<span></span>"}
               <span class="text-sm font-semibold text-slate-500">${esc(P.count(list.length))}</span>
           </div>
           <div class="grid lg:grid-cols-2 gap-5 items-start">
@@ -3320,6 +3364,7 @@ function renderPortfolio() {
                       <div class="flex items-center gap-3 text-xs font-bold">
                           <span class="text-[#F2A900] tabular">${pad2(i + 1)}</span>
                           ${p.period ? `<span class="text-slate-400 uppercase tracking-[.12em]">${esc(P.period)} ${esc(p.period)}</span>` : ""}
+                          ${(related[p.id] || []).length ? `<span class="ml-auto text-[#003366] bg-[#eef3f9] rounded-full px-2 py-0.5 normal-case tracking-normal">${(related[p.id] || []).length} ${esc(P.related.toLowerCase())}</span>` : ""}
                       </div>
                       <h3 class="text-lg font-bold text-slate-900 leading-snug mt-2">${esc(tx(p.unit))}</h3>
                       ${p.lead_name ? `<p class="text-sm text-slate-600 mt-1"><span class="text-slate-400">${esc(P.lead)}:</span> ${esc(p.lead_name)}</p>` : ""}
@@ -3327,7 +3372,7 @@ function renderPortfolio() {
                       <details class="pf-details mt-5 border-t border-slate-100 pt-4">
                           <summary class="cursor-pointer text-sm font-semibold text-[#003366] select-none">${esc(P.more)}</summary>
                           <div class="mt-4 space-y-5">
-                              ${sec(P.projects, p.projects)}${sec(P.outputs, p.outputs)}${sec(P.facilities, p.facilities)}
+                              ${sec(P.projects, p.projects)}${sec(P.outputs, p.outputs)}${relSec(p)}${sec(P.facilities, p.facilities)}
                               ${sec(P.partners, p.partners)}${sec(P.outcomes, p.outcomes)}${sec(P.synergy, p.synergy)}
                           </div>
                       </details>
@@ -3584,10 +3629,14 @@ function bindEvents() {
 
   document.addEventListener("click", (e) => {
     const el = e.target.closest(
-      "[data-tab],[data-sub],[data-hl],[data-hl-go],[data-page],[data-page-go],[data-open],[data-partner],[data-mapview],[data-mapzoom],[data-lang],[data-close-modal],[data-facility],[data-close-facility],[data-gallery],[data-gallery-go],[data-feature],[data-feature-step],#menu-btn",
+      "[data-pf-lead],[data-tab],[data-sub],[data-hl],[data-hl-go],[data-page],[data-page-go],[data-open],[data-partner],[data-mapview],[data-mapzoom],[data-lang],[data-close-modal],[data-facility],[data-close-facility],[data-gallery],[data-gallery-go],[data-feature],[data-feature-step],#menu-btn",
     );
     if (!el) return;
 
+    if (el.dataset.pfLead !== undefined) {
+      state.pfLead = el.dataset.pfLead;
+      return renderPortfolio();
+    }
     if (el.dataset.feature !== undefined) {
       homeState.index = Number(el.dataset.feature);
       return renderFeature();

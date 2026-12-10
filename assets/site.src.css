@@ -807,6 +807,54 @@ body.modal-open .hl-bar {
 .pf-details[open] > summary::after {
   content: " −";
 }
+.pf-chip {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #475569;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.pf-chip:hover {
+  border-color: var(--navy);
+  color: var(--navy);
+}
+.pf-chip.on {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.pf-rel {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fbfcfd;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pf-rel:hover {
+  border-color: var(--navy);
+  background: #eef3f9;
+}
+.pf-rel-meta {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: 0.02em;
+}
+.pf-rel-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1e293b;
+  line-height: 1.4;
+  margin-top: 2px;
+}
 
 /* ---------- Tambahan: filter arsip ---------- */
 .filter-select {
