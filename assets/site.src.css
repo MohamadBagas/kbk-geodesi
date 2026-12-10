@@ -1150,3 +1150,50 @@ body.modal-open .hl-bar {
   padding: 2px 9px;
   border-radius: 999px;
 }
+
+/* ---------- Portofolio: tampilan kosong (seamless) & keterbacaan ---------- */
+.pf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(20px, 3vw, 32px);
+  padding-top: 8px;
+}
+.pf-empty-silhouette {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  opacity: 0.94;
+  pointer-events: none;
+  user-select: none;
+}
+.pf-empty-text {
+  max-width: 640px;
+  margin: 0;
+  font-size: clamp(16px, 1.8vw, 20px);
+  font-weight: 600;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+}
+.pf-card {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.pf-card:hover {
+  border-color: #c4cfdd;
+  box-shadow: 0 12px 28px -18px rgba(0, 51, 102, 0.28);
+}
+.pf-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+.pf-details > summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

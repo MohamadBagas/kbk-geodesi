@@ -3313,16 +3313,26 @@ function logoImg(p, cls = "") {
                    data-srcs="${esc(p.logos.join("|"))}" data-i="0" data-fallback="logo">`;
 }
 
-// Bidang keahlian: klik untuk membuka/menutup deskripsi (efek dropdown)
+// Bidang keahlian: klik untuk membuka/menutup deskripsi (auto-minimize bidang lain)
 const OPEN_AREAS = new Set();
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-area-toggle]");
   if (!btn) return;
   const i = Number(btn.dataset.areaToggle);
   const item = btn.closest(".area-item");
+  const list = item.closest(".area-list");
   const open = !item.classList.contains("open");
+  OPEN_AREAS.clear();
+  if (list) {
+    list.querySelectorAll(".area-item.open").forEach((other) => {
+      if (other !== item) {
+        other.classList.remove("open");
+        const otherBtn = other.querySelector("[data-area-toggle]");
+        if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
   if (open) OPEN_AREAS.add(i);
-  else OPEN_AREAS.delete(i);
   item.classList.toggle("open", open);
   btn.setAttribute("aria-expanded", String(open));
 });
@@ -3464,7 +3474,17 @@ function renderPortfolio() {
   const P = T().portfolio;
   const all = state.portfolios;
   if (!all.length) {
-    panel.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-8 text-sm text-slate-500">${esc(P.empty)}</div>`;
+    panel.innerHTML = `
+          <div class="pf-empty">
+              <img
+                src="assets/siluet-gedung-geodesi.png"
+                alt="Siluet Gedung Departemen Teknik Geodesi FT UGM"
+                class="pf-empty-silhouette"
+                loading="lazy"
+                data-fallback="remove"
+              />
+              <p class="pf-empty-text">${esc(P.empty)}</p>
+          </div>`;
     return;
   }
   const leads = [...new Set(all.map((p) => leadKey(p.lead_name)).filter(Boolean))];
@@ -3501,17 +3521,17 @@ function renderPortfolio() {
     `<button type="button" data-pf-lead="${esc(val)}" class="pf-chip${state.pfLead === val ? " on" : ""}" aria-pressed="${state.pfLead === val}">${esc(label)}</button>`;
 
   panel.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
               ${leads.length > 1 ? `<div class="flex flex-wrap gap-2" role="group" aria-label="${esc(P.lead)}">${chip("", P.all)}${leads.map((l) => chip(l, l)).join("")}</div>` : "<span></span>"}
               <span class="text-sm font-semibold text-slate-500">${esc(P.count(list.length))}</span>
           </div>
-          <div class="grid lg:grid-cols-2 gap-5 items-start">
+          <div class="grid lg:grid-cols-2 gap-6 items-start">
           ${list
             .map(
               (p, i) => `
-              <article class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <article class="pf-card bg-white border border-slate-200 rounded-2xl overflow-hidden">
                   <div class="h-1 bg-[#F2A900]"></div>
-                  <div class="p-6">
+                  <div class="p-6 sm:p-8">
                       <div class="flex items-center gap-3 text-xs font-bold">
                           <span class="text-[#F2A900] tabular">${pad2(i + 1)}</span>
                           ${p.period ? `<span class="text-slate-400 uppercase tracking-[.12em]">${esc(P.period)} ${esc(p.period)}</span>` : ""}
